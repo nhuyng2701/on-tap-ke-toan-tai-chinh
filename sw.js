@@ -1,6 +1,7 @@
 /* Service worker: lưu sẵn ứng dụng để mở được khi không có mạng.
    Khi sửa nội dung, tăng VERSION để máy người dùng tải bản mới. */
-const VERSION = 'ktc-v1.2.0';
+const VERSION = 'ktc-v1.3.0';
+const DOCS_CACHE = 'ktc-docs'; // PDF đã mở được giữ lại qua các phiên bản để đọc khi không có mạng
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -13,14 +14,26 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== DOCS_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// PDF: lấy bản đã lưu nếu có (mở tức thì, không cần mạng), chưa có thì tải về rồi lưu lại
+async function pdfResponse(req) {
+  const cache = await caches.open(DOCS_CACHE);
+  const key = req.url.split('#')[0];
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.status === 200) cache.put(key, res.clone());
+  return res;
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
-  // Chỉ xử lý file của chính ứng dụng; lệnh gọi AI và PDF đi thẳng ra mạng
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/docs/')) return;
+  // Chỉ xử lý file của chính ứng dụng; lệnh gọi AI đi thẳng ra mạng
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.includes('/docs/')) { if (/\.pdf$/i.test(url.pathname)) e.respondWith(pdfResponse(req)); return; }
   // Ưu tiên bản mới trên mạng, mất mạng thì dùng bản đã lưu
   e.respondWith(
     fetch(req).then(res => {

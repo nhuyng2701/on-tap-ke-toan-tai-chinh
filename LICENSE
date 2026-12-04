@@ -20,6 +20,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Note: The PDF textbooks, slides and exercise files used with this app are
-copyrighted by their respective authors/publishers. They are NOT part of this
-repository and are NOT covered by this license.
+Note: The PDF files in app/docs (course slides, exercises and Vietnamese legal
+documents) are published with the permission of their owners and remain the
+property of their respective authors; they are NOT covered by this license.
+The Kieso textbook chapters (copyright John Wiley & Sons) are NOT part of
+this repository.

@@ -334,6 +334,7 @@ let pdfURL = null;
 async function pdfSource(file) { // trả về địa chỉ hiển thị được, hoặc null nếu chưa có
   const url = 'docs/' + encodeURIComponent(file);
   if (!IS_WEB) return url; // ứng dụng Windows: PDF nằm sẵn trong thư mục docs
+  try { if (window.caches && await caches.match(new URL(url, location.href).href)) return url; } catch (e) {} // đã lưu để đọc ngoại tuyến
   try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); if (r.ok && /pdf/i.test(r.headers.get('content-type') || '')) return url; } catch (e) {}
   try { const b = await pdfDB.get(file); if (b) { if (pdfURL) URL.revokeObjectURL(pdfURL); pdfURL = URL.createObjectURL(b); return pdfURL; } } catch (e) {}
   return null;
@@ -366,7 +367,7 @@ function viewDocs(c, head, arg) {
       return;
     }
     box.innerHTML = `<div class="pdfpick"><h3 style="font-family:var(--serif);color:var(--moss);margin:0">Chưa có file PDF này trên máy</h3>
-      <p>Bản web không kèm giáo trình/slide (tài liệu có bản quyền). Chọn file PDF bạn có (từ ứng dụng <b>Tệp</b>, iCloud Drive, Google Drive…) – file chỉ lưu trên thiết bị này.<br>Cần file: <b>${esc(d.file)}</b></p>
+      <p>${d.type === 'Giáo trình' ? 'Bản web không đăng kèm giáo trình Kieso (bản quyền của nhà xuất bản).' : 'Không tải được file này từ trang web (có thể do đang mất mạng).'} Chọn file PDF bạn có (từ ứng dụng <b>Tệp</b>, iCloud Drive, Google Drive…) – file chỉ lưu trên thiết bị này.<br>Cần file: <b>${esc(d.file)}</b></p>
       <div class="row" style="justify-content:center">
         <label class="btn">Chọn file cho tài liệu này<input type="file" accept="application/pdf,.pdf" id="pick1"></label>
         <label class="btn ghost">Nạp nhiều PDF cùng lúc<input type="file" accept="application/pdf,.pdf" multiple id="pickn"></label>

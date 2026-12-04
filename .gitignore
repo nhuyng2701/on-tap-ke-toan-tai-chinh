@@ -1,5 +1,7 @@
-# Tài liệu PDF có bản quyền – không đưa lên repo công khai
-app/docs/*.pdf
+# Giáo trình Kieso (bản quyền nhà xuất bản Wiley) – không đăng công khai.
+# Slide, bài tập của môn học và văn bản pháp lý VN được đăng kèm bản web.
+app/docs/*Kieso*.pdf
+app/docs/*[Tt]extbook*.pdf
 
 # File biên dịch (tạo lại bằng src/build.bat; có sẵn trong bản phát hành)
 *.exe

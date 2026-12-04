@@ -17,7 +17,7 @@
 2. Bấm nút **Chia sẻ** → **Thêm vào Màn hình chính** → **Thêm**.
 3. Mở ứng dụng từ biểu tượng **Kế toán TC** trên màn hình chính. Sau lần mở đầu, lý thuyết và trắc nghiệm dùng được cả khi không có mạng; chấm bài bằng AI cần Internet.
 
-Tài liệu PDF: mở tab **Tài liệu gốc** → **Chọn file** từ ứng dụng Tệp/iCloud Drive. File chỉ lưu trên thiết bị đó. Bản web cũng dùng được trên Android và máy tính bất kỳ (Chrome, Edge, Safari).
+Tài liệu PDF: slide, bài tập và văn bản pháp lý mở được ngay trong tab **Tài liệu gốc** (file đã mở được lưu lại để đọc khi không có mạng). Riêng giáo trình Kieso không đăng công khai: bấm **Chọn file** để nạp từ ứng dụng Tệp/iCloud Drive, file chỉ lưu trên thiết bị đó. Bản web cũng dùng được trên Android và máy tính bất kỳ (Chrome, Edge, Safari).
 
 ## Tải và cài đặt trên Windows
 
@@ -27,7 +27,7 @@ Tài liệu PDF: mở tab **Tài liệu gốc** → **Chọn file** từ ứng d
 
 **Yêu cầu:** Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.
 
-> **Tài liệu PDF:** bản công khai **không kèm** giáo trình/slide (tài liệu có bản quyền). Hãy chép các file PDF của bạn vào `app/docs/`, đúng tên như liệt kê trong `app/docs/README.txt`. Các phần còn lại vẫn dùng đầy đủ khi không có PDF.
+> **Tài liệu PDF:** repo kèm sẵn 21 file slide, bài tập và văn bản pháp lý trong `app/docs/`. **Giáo trình Kieso** (bản quyền nhà xuất bản Wiley) không được đăng: hãy chép các chương bạn có vào `app/docs/`, đúng tên như liệt kê trong `app/docs/README.txt`.
 
 ## Chấm bài bằng AI
 
@@ -66,4 +66,4 @@ Phần lý thuyết là **bản tóm tắt** soạn theo giáo trình và chuẩ
 
 ## Giấy phép
 
-Mã nguồn và nội dung tóm tắt phát hành theo giấy phép [MIT](LICENSE). Giáo trình, slide và bài tập PDF thuộc bản quyền của tác giả/nhà xuất bản tương ứng và không nằm trong repo này.
+Mã nguồn và nội dung tóm tắt phát hành theo giấy phép [MIT](LICENSE). Slide, bài tập và văn bản pháp lý PDF trong `app/docs/` được đăng với sự cho phép của chủ sở hữu và không thuộc giấy phép MIT. Giáo trình Kieso thuộc bản quyền nhà xuất bản Wiley và không nằm trong repo này.

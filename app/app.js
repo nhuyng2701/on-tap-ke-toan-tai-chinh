@@ -64,7 +64,8 @@ async function callClaude(system, user, maxTokens = 8000, opts = {}) {
   if (!s.apiKey) throw new Error('Chưa có API key ' + PROVIDERS[s.provider].name + '. Vào mục "Cài đặt AI" để nhập key.');
   aiNotice = ''; aiUsedModel = '';
   s.effort = opts.effort || s.effort || 'medium';
-  aiTimeout = opts.timeout || 180000;
+  // Gemini trả lời dạng luồng nên cho chờ lâu hơn khi mức suy luận cao
+  aiTimeout = opts.timeout || (s.provider === 'gemini' ? ({ low: 120000, medium: 240000, high: 360000 }[s.effort] || 240000) : 180000);
   if (s.provider === 'gemini') return callGemini(s, system, user, maxTokens);
   if (s.provider === 'grok') return callGrok(s, system, user, maxTokens);
   const body = {
@@ -121,12 +122,20 @@ function retryAfterSec(r, j) {
   if (ri) { const s = parseFloat(ri.retryDelay); if (s > 0) return s; }
   const m = /retry in\s+([\d.]+)s/i.exec((err && err.message) || ''); return m ? +m[1] : 0;
 }
-async function postJSON(url, headers, body, who, model, retries = 2) {
+// onStream(r): nếu có, đọc câu trả lời dạng luồng (SSE) khi máy chủ trả 200; thời gian chờ tính cho cả lúc đọc luồng
+async function postJSON(url, headers, body, who, model, retries = 2, onStream = null) {
   let r, j;
   for (let attempt = 0; ; attempt++) {
-    try { r = await fetchT(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers), body: JSON.stringify(body) }); }
-    catch (e) { throw netErr(e, who); }
-    j = await r.json().catch(() => ({}));
+    const ms = aiTimeout, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+    try {
+      try { r = await fetch(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers), body: JSON.stringify(body), signal: ctl.signal }); }
+      catch (e) { throw netErr(e.name === 'AbortError' ? { timeout: ms } : e, who); }
+      if (r.ok && onStream) {
+        try { return await onStream(r); }
+        catch (e) { if (e.name === 'AbortError') throw netErr({ timeout: ms }, who); throw e; }
+      }
+      j = await r.json().catch(() => ({}));
+    } finally { clearTimeout(timer); }
     if (attempt >= retries) break;
     const ra = retryAfterSec(r, j);
     if (BUSY.includes(r.status)) {
@@ -165,7 +174,45 @@ async function postJSON(url, headers, body, who, model, retries = 2) {
   return j;
 }
 let aiNotice = '', aiUsedModel = ''; // thông báo khi ứng dụng tự đổi mô hình
-const NO_THINK = new Set(); // mô hình Gemini không nhận thinkingLevel
+// Cách đặt mức suy luận mà từng mô hình Gemini chấp nhận (ghi nhớ trong phiên). Thử lần lượt:
+// thinkingLevel theo lựa chọn → (Trung bình) thinkingLevel "low" → thinkingBudget → không gửi.
+// Không bỏ hẳn tham số ngay, vì khi không có tham số Gemini tự suy nghĩ ở mức cao nhất → rất chậm.
+const THINK_MODE = {};
+const THINK_BUDGET = { low: 1024, medium: 4096, high: 16384 };
+const THINK_EXTRA = { low: 2048, medium: 8192, high: 24576 }; // phần suy nghĩ tính chung vào giới hạn token đầu ra
+function thinkModes(effort) { return effort === 'medium' ? ['level', 'level-low', 'budget', 'none'] : ['level', 'budget', 'none']; }
+function thinkCfg(mode, effort) {
+  if (mode === 'level') return { thinkingLevel: effort };
+  if (mode === 'level-low') return { thinkingLevel: 'low' };
+  if (mode === 'budget') return { thinkingBudget: THINK_BUDGET[effort] || 4096 };
+  return null;
+}
+// Đọc câu trả lời Gemini dạng luồng (streamGenerateContent?alt=sse), cập nhật tiến trình khi chữ về
+function geminiStreamReader(acc) {
+  return async r => {
+    acc.started = true;
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        let ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+        if (ev.error) { const x = new Error('Lỗi API Gemini: ' + (ev.error.message || ev.error.status)); x.busy = /overload|unavailable/i.test(ev.error.message || ev.error.status || ''); throw x; }
+        if (ev.promptFeedback && ev.promptFeedback.blockReason) acc.block = ev.promptFeedback.blockReason;
+        const c = (ev.candidates || [])[0];
+        if (!c) continue;
+        if (c.finishReason) acc.finish = c.finishReason;
+        for (const p of ((c.content && c.content.parts) || [])) if (p.text && !p.thought) acc.text += p.text;
+      }
+    }
+    return { candidates: [{ content: { parts: [{ text: acc.text }] }, finishReason: acc.finish }], promptFeedback: acc.block ? { blockReason: acc.block } : undefined };
+  };
+}
 let grokLegacy = false;     // máy chủ xAI không nhận Responses API → dùng Chat Completions
 async function callGemini(s, system, user, maxTokens) {
   aiNotice = ''; aiUsedModel = '';
@@ -182,19 +229,31 @@ async function callGemini(s, system, user, maxTokens) {
     const model = chain[i];
     if (i > 0 || round > 0) aiStatus('Đang thử mô hình ' + model + (round ? ' (vòng 2)' : '') + '…');
     try {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse';
       const body = {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: Math.max(maxTokens, 2048) }
+        generationConfig: { maxOutputTokens: Math.min(Math.max(maxTokens, 2048) + (THINK_EXTRA[s.effort] || 8192), 65536) }
       };
-      // Mức suy luận (thinkingLevel) – thấp hơn thì trả lời nhanh hơn; mô hình không hỗ trợ thì bỏ tham số này
-      if (!NO_THINK.has(model)) body.generationConfig.thinkingConfig = { thinkingLevel: s.effort };
-      try { j = await postJSON(url, { 'x-goog-api-key': s.apiKey }, body, 'Gemini', model, i === 0 ? 2 : 1); }
-      catch (e) {
-        if (e.status !== 400 || !/think/i.test(e.raw || '')) throw e;
-        NO_THINK.add(model); delete body.generationConfig.thinkingConfig;
-        j = await postJSON(url, { 'x-goog-api-key': s.apiKey }, body, 'Gemini', model, i === 0 ? 2 : 1);
+      // Mức suy luận – thử cách đặt tham số mà mô hình chấp nhận (xem THINK_MODE)
+      const key = model + ':' + s.effort, modes = thinkModes(s.effort);
+      for (let mi = Math.max(0, modes.indexOf(THINK_MODE[key] || modes[0])); ; mi++) {
+        const cfg = thinkCfg(modes[mi], s.effort);
+        if (cfg) body.generationConfig.thinkingConfig = cfg; else delete body.generationConfig.thinkingConfig;
+        const acc = { text: '', finish: '', block: '', started: false }, t0 = Date.now();
+        // Hiển thị thời gian chờ khi Gemini đang "suy nghĩ" và số ký tự khi đang viết câu trả lời
+        const tick = setInterval(() => {
+          if (!acc.started) return;
+          const sec = Math.round((Date.now() - t0) / 1000);
+          aiStatus(acc.text ? 'Gemini đang viết câu trả lời… (' + acc.text.length + ' ký tự)' : 'Gemini (' + model + ') đang suy nghĩ… ' + sec + ' giây' + (s.effort === 'high' ? ' – mức suy luận Cao có thể mất 1–3 phút' : ''));
+        }, 1000);
+        try { j = await postJSON(url, { 'x-goog-api-key': s.apiKey }, body, 'Gemini', model, i === 0 ? 2 : 1, geminiStreamReader(acc)); THINK_MODE[key] = modes[mi]; break; }
+        catch (e) {
+          // Hết thời gian nhưng đã nhận được một phần câu trả lời → dùng phần đó thay vì báo lỗi
+          if (e.isTimeout && acc.text.length > 200) { j = { candidates: [{ content: { parts: [{ text: acc.text }] }, finishReason: 'TIMEOUT' }] }; break; }
+          if (e.status === 400 && /think/i.test(e.raw || '') && mi < modes.length - 1) continue;
+          throw e;
+        } finally { clearInterval(tick); }
       }
       if (model !== s.model) {
         aiUsedModel = model;
@@ -221,8 +280,12 @@ async function callGemini(s, system, user, maxTokens) {
   }
   if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error('Gemini từ chối yêu cầu (' + j.promptFeedback.blockReason + '). Hãy thử diễn đạt lại bài làm.');
   const c = (j.candidates || [])[0] || {};
-  const text = ((c.content && c.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join('\n').trim();
-  if (!text) throw new Error('Gemini không trả về nội dung (finishReason: ' + (c.finishReason || '?') + ').');
+  const text = ((c.content && c.content.parts) || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+  if (!text) {
+    if (c.finishReason === 'MAX_TOKENS') throw new Error('Gemini dùng hết giới hạn độ dài cho phần suy nghĩ nên chưa kịp viết câu trả lời. Hãy giảm "Mức suy luận" xuống Thấp hoặc Trung bình rồi chấm lại.');
+    throw new Error('Gemini không trả về nội dung (finishReason: ' + (c.finishReason || '?') + '). Hãy thử lại hoặc chọn mô hình khác.');
+  }
+  if (c.finishReason === 'MAX_TOKENS' || c.finishReason === 'TIMEOUT') aiNotice = (aiNotice ? aiNotice + ' ' : '') + 'Câu trả lời có thể bị cắt ở cuối do ' + (c.finishReason === 'TIMEOUT' ? 'quá thời gian chờ' : 'giới hạn độ dài') + '; nếu thiếu, hãy giảm "Mức suy luận" và chấm lại.';
   return text;
 }
 async function callGrok(s, system, user, maxTokens) {

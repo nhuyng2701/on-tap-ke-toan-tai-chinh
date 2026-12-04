@@ -1,4 +1,4 @@
-// Trình khởi chạy ứng dụng "Kế toán tài chính".
+﻿// Trình khởi chạy ứng dụng "Kế toán tài chính".
 // Mở app\index.html trong cửa sổ ứng dụng riêng của Microsoft Edge (hoặc Chrome),
 // dùng hồ sơ riêng tại %LOCALAPPDATA%\KeToanTaiChinhApp để lưu cài đặt, bài làm, điểm.
 // Biên dịch: chạy build.bat (dùng csc.exe của .NET Framework có sẵn trên Windows).
@@ -8,8 +8,8 @@ using System.IO;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Kế toán tài chính - Ứng dụng học tập")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
 [assembly: System.Reflection.AssemblyCompany("@nhuyng2701")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 @nhuyng2701 – github.com/nhuyng2701")]
 [assembly: System.Reflection.AssemblyProduct("Kế toán tài chính")]

@@ -293,7 +293,8 @@ function viewHome() {
     <div class="stat"><b>${quizzes.length ? avg.toFixed(1) : '–'}</b><span>điểm TB · đã làm ${done}/${CH.length} chương</span></div>
   </div>
   <div class="row" style="margin-bottom:14px"><h3 style="font-family:var(--serif);color:var(--moss);margin:0">Các chương</h3><span class="spacer"></span><a class="btn ghost small" href="#/exam">Thi tổng hợp</a>${settings().apiKey ? '' : '<a class="btn clay small" href="#/settings">Nhập API key để AI chấm bài</a>'}</div>
-  <div class="grid">${cards}</div></div>`;
+  <div class="grid">${cards}</div>
+  <p class="credit-line">Thực hiện bởi <a href="https://github.com/nhuyng2701" target="_blank" rel="noopener">@nhuyng2701</a> · <a href="https://github.com/nhuyng2701/on-tap-ke-toan-tai-chinh" target="_blank" rel="noopener">Mã nguồn trên GitHub</a></p></div>`;
 }
 
 /* ---------- Trang chương ---------- */
@@ -349,14 +350,41 @@ async function savePDFs(files, forName) { // lưu file người dùng chọn; kh
   }
   return { saved, skipped };
 }
-function viewDocs(c, head, arg) {
-  const docs = c.docs || []; const k = Math.min(+arg || 0, docs.length - 1);
+/* Tài liệu riêng của người học (bài viết tay, ghi chép…): lưu trong IndexedDB với khóa my/<chương>/<thời điểm>/<tên file> */
+const MY_PREFIX = id => `my/${id}/`;
+const myName = key => key.split('/').slice(3).join('/');
+async function myDocs(id) { try { return ((await pdfDB.keys()) || []).filter(k => typeof k === 'string' && k.startsWith(MY_PREFIX(id))).sort(); } catch (e) { return []; } }
+async function addMyDocs(id, files) {
+  let n = 0;
+  for (const f of files) { if (!/pdf|image\//i.test(f.type) && !/\.(pdf|png|jpe?g|heic|webp)$/i.test(f.name)) continue; await pdfDB.put(MY_PREFIX(id) + Date.now() + n + '/' + f.name.replace(/\//g, '-'), f); n++; }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} // xin giữ dữ liệu lâu dài
+  return n;
+}
+async function viewDocs(c, head, arg) {
+  const docs = c.docs || [];
+  const mine = await myDocs(c.id);
+  const isMine = /^u\d+$/.test(arg || '');
+  const mk = isMine ? Math.min(+arg.slice(1), mine.length - 1) : -1;
+  const k = isMine ? -1 : Math.min(+arg || 0, docs.length - 1);
   const ic = t => t === 'Slide' ? 's' : t === 'Bài tập' ? 'b' : '';
-  const list = docs.map((d, i) => `<button class="doc ${i === k ? 'active' : ''}" onclick="location.hash='#/ch/${c.id}/docs/${i}'"><span class="ic ${ic(d.type)}">PDF</span><span><b>${esc(d.type)}</b><small>${esc(d.file)}</small></span></button>`).join('');
-  const d = docs[k];
-  main.innerHTML = `<div class="wrap">${head}<div class="doclist">${list}</div><div id="docview">${d ? '<div class="empty">Đang mở tài liệu…</div>' : '<div class="empty">Chưa có tài liệu.</div>'}</div></div>`;
-  if (!d) return;
+  const list = docs.map((d, i) => `<button class="doc ${i === k ? 'active' : ''}" onclick="location.hash='#/ch/${c.id}/docs/${i}'"><span class="ic ${ic(d.type)}">PDF</span><span><b>${esc(d.type)}</b><small>${esc(d.file)}</small></span></button>`).join('')
+    + mine.map((key, i) => `<button class="doc ${i === mk ? 'active' : ''}" onclick="location.hash='#/ch/${c.id}/docs/u${i}'"><span class="ic m">${/\.pdf$/i.test(key) ? 'PDF' : 'ẢNH'}</span><span><b>Của tôi</b><small>${esc(myName(key))}</small></span></button>`).join('')
+    + `<label class="doc add" title="Thêm PDF hoặc ảnh của bạn (bài viết tay, ghi chép…) – chỉ lưu trên thiết bị này"><span class="ic m">＋</span><span><b>Thêm tài liệu của tôi</b><small>PDF hoặc ảnh: bài viết tay, ghi chép…</small></span><input type="file" accept="application/pdf,.pdf,image/*" multiple id="myup"></label>`;
+  main.innerHTML = `<div class="wrap">${head}<div class="doclist">${list}</div><div id="docview"><div class="empty">Đang mở tài liệu…</div></div></div>`;
+  $('#myup').onchange = async e => { const n = e.target.files.length ? await addMyDocs(c.id, e.target.files) : 0; if (n) { const all = await myDocs(c.id); location.hash = `#/ch/${c.id}/docs/u${all.length - 1}`; } else if (e.target.files.length) alert('Chỉ nhận file PDF hoặc ảnh.'); };
   const box = $('#docview');
+  if (isMine && mine[mk]) {
+    const key = mine[mk]; const b = await pdfDB.get(key); if (!b) return;
+    if (pdfURL) URL.revokeObjectURL(pdfURL); pdfURL = URL.createObjectURL(b);
+    const isPdf = /\.pdf$/i.test(key) || /pdf/.test(b.type);
+    box.innerHTML = `<div class="row" style="margin-bottom:8px"><span class="hint">Tài liệu của tôi: <b>${esc(myName(key))}</b> · chỉ lưu trên thiết bị này</span><span class="spacer"></span><a class="btn ghost small" href="${pdfURL}" target="_blank" rel="noopener">⤢ Mở toàn màn hình</a><button class="btn ghost small" id="myren">Đổi tên</button><button class="btn ghost small" id="mydel">Xóa</button></div>
+      ${isPdf ? `<div class="viewer"><iframe src="${pdfURL}#view=FitH"></iframe></div>` : `<div class="viewer img"><img src="${pdfURL}" alt="${esc(myName(key))}"></div>`}`;
+    $('#mydel').onclick = async () => { if (!confirm('Xóa “' + myName(key) + '” khỏi thiết bị này?')) return; await pdfDB.del(key); location.hash = `#/ch/${c.id}/docs/${mine.length > 1 ? 'u0' : '0'}`; if (mine.length > 1 && mk === 0) viewDocs(c, head, 'u0'); };
+    $('#myren').onclick = async () => { const nn = prompt('Tên mới:', myName(key)); if (!nn || nn === myName(key)) return; const nk = key.split('/').slice(0, 3).join('/') + '/' + nn.replace(/\//g, '-'); await pdfDB.put(nk, b); await pdfDB.del(key); const all = await myDocs(c.id); viewDocs(c, head, 'u' + all.indexOf(nk)); };
+    return;
+  }
+  const d = docs[k];
+  if (!d) { box.innerHTML = '<div class="empty">Chưa có tài liệu.</div>'; return; }
   pdfSource(d.file).then(src => {
     if (!$('#docview') || $('#docview') !== box) return;
     if (src) {
@@ -382,8 +410,8 @@ function viewDocs(c, head, arg) {
 function renderQuizSetup(c) {
   const n = (c.quiz || []).length;
   $('#quiz').innerHTML = `<div class="card"><h3>Bài trắc nghiệm – ${esc(c.short || c.title)}</h3>
-   <p>Ngân hàng gồm <b>${n}</b> câu (một phần biên soạn từ các file bài tập của chương). Chấm điểm thang 10 ngay khi nộp, kèm đáp án và giải thích.</p>
-   <div class="row"><label>Số câu:&nbsp;<select id="qn">${[10, 15, 20].filter(x => x < n).map(x => `<option value="${x}">${x} câu</option>`).join('')}<option value="${n}" selected>Tất cả (${n})</option></select></label>
+   <p>Ngân hàng gồm <b>${n}</b> câu (biên soạn từ file bài tập của chương và bộ câu hỏi “Xác định khoản mục IFRS”). Chấm điểm thang 10 ngay khi nộp, kèm đáp án và giải thích.</p>
+   <div class="row"><label>Số câu:&nbsp;<select id="qn">${[10, 15, 20, 30, 40].filter(x => x < n).map(x => `<option value="${x}">${x} câu</option>`).join('')}<option value="${n}" selected>Tất cả (${n})</option></select></label>
    <label class="row" style="gap:6px"><input type="checkbox" id="qs" checked> Xáo trộn thứ tự câu</label><span class="spacer"></span>
    <button class="btn" id="qstart">Bắt đầu làm bài</button></div></div>`;
   $('#qstart').onclick = () => {

@@ -11,7 +11,15 @@
 - **AI chấm bài** bằng API key của **Claude (Anthropic)**, **Gemini (Google)** hoặc **Grok (xAI)**. Có tự thử lại khi máy chủ quá tải và tự chuyển mô hình khi hết hạn mức miễn phí.
 - **Thi tổng hợp** nhiều chương, có đồng hồ đếm giờ; lưu **lịch sử điểm**; tìm kiếm không dấu.
 
-## Tải và cài đặt
+## Dùng trên iPhone / iPad (bản web)
+
+1. Mở **https://nhuyng2701.github.io/on-tap-ke-toan-tai-chinh/** bằng **Safari**.
+2. Bấm nút **Chia sẻ** → **Thêm vào Màn hình chính** → **Thêm**.
+3. Mở ứng dụng từ biểu tượng **Kế toán TC** trên màn hình chính. Sau lần mở đầu, lý thuyết và trắc nghiệm dùng được cả khi không có mạng; chấm bài bằng AI cần Internet.
+
+Tài liệu PDF: mở tab **Tài liệu gốc** → **Chọn file** từ ứng dụng Tệp/iCloud Drive. File chỉ lưu trên thiết bị đó. Bản web cũng dùng được trên Android và máy tính bất kỳ (Chrome, Edge, Safari).
+
+## Tải và cài đặt trên Windows
 
 1. Vào mục **[Releases](../../releases)** và tải file `KeToanTaiChinh-vX.Y.zip`.
 2. Chuột phải file zip → **Properties** → tích **Unblock** → OK.
@@ -45,6 +53,8 @@ src/
 Chay ung dung.bat                  cách mở dự phòng nếu .exe bị chặn
 Tao shortcut Desktop.bat           tạo biểu tượng trên Desktop
 ```
+
+**Cập nhật bản web:** commit thay đổi lên `main`, tăng `VERSION` trong `app/sw.js`, rồi chạy `src\publish-web.bat`. Script này tách thư mục `app/` sang nhánh `gh-pages`, nơi GitHub Pages phục vụ trang web.
 
 Ứng dụng là HTML/CSS/JavaScript thuần, không cần Node hay máy chủ. Muốn biên dịch lại `KeToanTaiChinh.exe` thì chạy `src\build.bat` (dùng `csc.exe` của .NET Framework có sẵn trên Windows).
 

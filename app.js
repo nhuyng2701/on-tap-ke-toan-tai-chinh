@@ -111,16 +111,37 @@ function netErr(e, who) {
   if (e.timeout) { const x = new Error('Máy chủ ' + who + ' không phản hồi sau ' + Math.round(e.timeout / 1000) + ' giây. Hãy thử lại, giảm "Mức suy luận" xuống Thấp, hoặc chọn mô hình nhanh hơn.'); x.isTimeout = true; return x; }
   return new Error('Không kết nối được tới máy chủ ' + who + '. Kiểm tra Internet. (' + e.message + ')');
 }
+// Đếm ngược từng giây trên nút/ô trạng thái trong lúc chờ thử lại
+async function countdown(ms, fmt) { for (let left = Math.ceil(ms / 1000); left > 0; left--) { aiStatus(fmt(left)); await sleep(1000); } }
+// Thời gian máy chủ đề nghị chờ (giây): header Retry-After, RetryInfo của Google hoặc "retry in Xs" trong thông báo
+function retryAfterSec(r, j) {
+  const h = parseFloat(r.headers.get('retry-after')); if (h > 0) return h;
+  const err = Array.isArray(j) ? j[0] && j[0].error : j && j.error;
+  const ri = err && Array.isArray(err.details) && err.details.find(d => d && d.retryDelay);
+  if (ri) { const s = parseFloat(ri.retryDelay); if (s > 0) return s; }
+  const m = /retry in\s+([\d.]+)s/i.exec((err && err.message) || ''); return m ? +m[1] : 0;
+}
 async function postJSON(url, headers, body, who, model, retries = 2) {
   let r, j;
   for (let attempt = 0; ; attempt++) {
     try { r = await fetchT(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers), body: JSON.stringify(body) }); }
     catch (e) { throw netErr(e, who); }
     j = await r.json().catch(() => ({}));
-    if (!BUSY.includes(r.status) || attempt >= retries) break;
-    const wait = [2000, 5000, 8000][attempt] || 8000;   // máy chủ quá tải tạm thời → chờ rồi thử lại
-    aiStatus('Máy chủ ' + who + ' đang quá tải, thử lại sau ' + wait / 1000 + ' giây… (' + model + ', lần ' + (attempt + 2) + ')');
-    await sleep(wait);
+    if (attempt >= retries) break;
+    const ra = retryAfterSec(r, j);
+    if (BUSY.includes(r.status)) {
+      // Máy chủ quá tải tạm thời → chờ tăng dần (có chút ngẫu nhiên để không dồn cùng lúc) rồi tự thử lại
+      const wait = Math.min(ra > 0 ? ra * 1000 : ([4000, 8000, 15000][attempt] || 15000), 30000) + Math.random() * 1500;
+      await countdown(wait, left => 'Máy chủ ' + who + ' đang quá tải – tự thử lại sau ' + left + ' giây (' + model + ', lần ' + (attempt + 2) + '). Bài làm vẫn được giữ nguyên.');
+      continue;
+    }
+    // Vượt giới hạn tốc độ theo phút (không phải hết hạn mức ngày) → chờ đúng thời gian Google đề nghị rồi thử lại
+    const em = JSON.stringify(j.error || j || '');
+    if (r.status === 429 && ra > 0 && ra <= 60 && !/limit:\s*0\b|PerDay/i.test(em)) {
+      await countdown(ra * 1000 + 1000, left => 'Đã chạm giới hạn số lượt/phút của ' + who + ' – tự thử lại sau ' + left + ' giây…');
+      continue;
+    }
+    break;
   }
   if (!r.ok) {
     const err = Array.isArray(j) ? j[0] && j[0].error : j.error;
@@ -151,9 +172,15 @@ async function callGemini(s, system, user, maxTokens) {
   // Mô hình đã chọn không có hạn mức miễn phí hoặc đang quá tải → tự thử các mô hình Flash khác
   const chain = [...new Set([s.model, 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'])];
   let j, lastErr, quotaFallback = false, busyFallback = false;
+  // Vòng 1: thử lần lượt các mô hình. Nếu tất cả đều quá tải → chờ thêm rồi thử vòng 2.
+  for (let round = 0; round < 2 && !j; round++) {
+  if (round === 1) {
+    if (!busyFallback) break;
+    await countdown(20000, left => 'Tất cả mô hình Gemini đang quá tải – chờ ' + left + ' giây rồi thử lại vòng 2…');
+  }
   for (let i = 0; i < chain.length; i++) {
     const model = chain[i];
-    if (i > 0) aiStatus('Đang thử mô hình ' + model + '…');
+    if (i > 0 || round > 0) aiStatus('Đang thử mô hình ' + model + (round ? ' (vòng 2)' : '') + '…');
     try {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
       const body = {
@@ -186,8 +213,9 @@ async function callGemini(s, system, user, maxTokens) {
       else if (!(e.status === 404 && i > 0)) throw e;
     }
   }
+  }
   if (!j) {
-    if (busyFallback) throw new Error('Máy chủ Gemini đang quá tải ở tất cả các mô hình đã thử (' + chain.join(', ') + '). Đây là lỗi tạm thời từ phía Google, không phải do key hay ứng dụng – vui lòng thử lại sau vài phút, hoặc chuyển sang Claude/Grok trong Cài đặt AI.');
+    if (busyFallback) throw new Error('Máy chủ Gemini vẫn quá tải ở tất cả các mô hình sau 2 vòng tự thử lại (' + chain.join(', ') + '). Đây là lỗi tạm thời từ phía Google (thường vào giờ cao điểm), không phải do key hay ứng dụng. Bài làm của bạn vẫn được giữ nguyên – hãy bấm chấm lại sau vài phút, hoặc chuyển sang Claude/Grok trong Cài đặt AI.');
     if (lastErr && lastErr.zeroQuota) throw new Error('API key Gemini này không có hạn mức miễn phí cho cả mô hình Pro lẫn Flash (Google đặt giới hạn 0). Hãy tạo key mới tại aistudio.google.com/apikey, hoặc bật thanh toán (billing) cho key, hoặc chuyển sang Claude/Grok.');
     throw lastErr;
   }

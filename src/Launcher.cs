@@ -8,7 +8,7 @@ using System.IO;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Kế toán tài chính - Ứng dụng học tập")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 
 static class Launcher
 {

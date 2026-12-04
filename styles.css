@@ -182,4 +182,57 @@ mark{background:#f1dfa5;padding:0 2px;border-radius:3px}
 .sr:hover{border-color:var(--sage)}
 .sr small{color:var(--clay);font-weight:700}
 .empty{text-align:center;color:var(--ink-soft);padding:30px}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.sidebar{display:none}.stats{grid-template-columns:repeat(2,1fr)}}
+/* ---- Thanh trên cùng & menu trượt (màn hình nhỏ: iPhone, iPad dọc) ---- */
+.topbar{display:none}
+.backdrop{display:none}
+.layout{height:100dvh}
+.sidebar{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)}
+.sidebar .foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.main{padding-right:env(safe-area-inset-right)}
+select,input[type=text],input[type=password]{max-width:100%}
+.installtip{display:flex;gap:10px;align-items:flex-start;background:var(--sage-soft);border:1px solid var(--sage);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.installtip button{margin-left:auto;background:none;border:0;font-size:18px;color:var(--ink-soft);cursor:pointer}
+.pdfpick{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;background:var(--card)}
+.pdfpick p{margin:6px 0 14px;color:var(--ink-soft)}
+.pdfpick input{display:none}
+
+@media (max-width:900px){
+  .topbar{display:flex;align-items:center;gap:8px;position:fixed;top:0;left:0;right:0;z-index:30;
+    padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
+    background:linear-gradient(180deg,#3f5636,#34492d);color:#fbf6ea;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .menu-btn{background:rgba(255,255,255,.1);border:0;color:#fbf6ea;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+  .tb-title{flex:1;color:#fbf6ea;text-decoration:none;font-family:var(--serif);font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-ai{color:#fbf6ea;text-decoration:none;font-size:20px;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.1)}
+  .layout{grid-template-columns:minmax(0,1fr);height:auto;min-height:100dvh}
+  .main{min-width:0;overflow:visible;padding-top:calc(52px + env(safe-area-inset-top));padding-left:env(safe-area-inset-left);padding-bottom:env(safe-area-inset-bottom)}
+  .sidebar{position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);z-index:50;transform:translateX(-105%);transition:transform .22s ease;box-shadow:4px 0 24px rgba(0,0,0,.25)}
+  body.menu-open .sidebar{transform:none}
+  body.menu-open .backdrop{display:block;position:fixed;inset:0;z-index:40;background:rgba(30,25,18,.4)}
+  body.menu-open{overflow:hidden}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .wrap{padding:18px 16px 60px}
+  .wrap.wide{padding:12px}
+  h2.title{font-size:24px}
+  .hero{padding:22px 20px;border-radius:16px}.hero h2{font-size:25px}
+  .card{padding:16px 16px}
+  .grid{grid-template-columns:1fr}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs a{white-space:nowrap;padding:9px 12px}
+  .theory table,.ex table,.sol table,table.hist{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  .theory td,.ex td,.sol td{white-space:normal;min-width:120px}
+  .je,.formula{overflow-x:auto}
+  .je{font-size:12.5px}
+  .score{flex-wrap:wrap;gap:14px}
+  .qbar{top:calc(52px + env(safe-area-inset-top))}
+  .viewer{height:calc(100dvh - 230px);min-height:380px}
+  /* iOS phóng to khi ô nhập < 16px – giữ 16px để tránh */
+  select,input[type=text],input[type=password],input[type=number],textarea,.search input{font-size:16px}
+  select[style*="min-width"],input[style*="min-width"]{min-width:0!important;width:100%}
+  #mcustom{margin:8px 0 0!important}
+}
+@media (max-width:420px){
+  .stats{gap:10px}.stat{padding:12px}.stat b{font-size:24px}
+  .ring{width:96px;height:96px;flex-basis:96px}.ring div{width:76px;height:76px}.ring b{font-size:24px}
+  .btn{padding:10px 14px}
+}

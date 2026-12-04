@@ -2,13 +2,28 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kế toán tài chính – Ôn tập & Trắc nghiệm</title>
+<meta name="description" content="Ôn tập Kế toán tài chính: lý thuyết theo chương, trắc nghiệm chấm điểm ngay, bài tập tự luận chấm bằng AI.">
+<meta name="theme-color" content="#3f5636">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kế toán TC">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Mở menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="tb-title" href="#/">Kế toán tài chính</a>
+  <a class="tb-ai" href="#/settings" id="tbai" aria-label="Cài đặt AI">⚙</a>
+</header>
+<div class="backdrop" id="backdrop"></div>
 <div class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="logo"><div class="leaf">K</div><div><h1>Kế toán tài chính</h1><small>IFRS (Kieso) · Chuẩn mực VN</small></div></div>
     </div>

@@ -280,7 +280,11 @@ function viewHome() {
     <div class="progress"><i style="width:${b != null ? b * 10 : 0}%"></i></div>
     <div class="meta"><span class="pill g">${(c.theory || []).length} mục lý thuyết</span><span class="pill">${(c.quiz || []).length} trắc nghiệm</span><span class="pill c">${(c.exercises || []).length} tự luận</span>${b != null ? `<span class="pill g">Cao nhất ${b.toFixed(1)}/10</span>` : ''}</div></a>`;
   }).join('');
-  main.innerHTML = `<div class="wrap">
+  // Gợi ý cài vào Màn hình chính khi mở bằng Safari trên iPhone/iPad
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const tip = IS_WEB && iOS && !standalone && !store.get('hideTip', false) ? `<div class="installtip" id="itip"><span style="font-size:20px">📲</span><div><b>Cài thành ứng dụng:</b> bấm nút <b>Chia sẻ</b> <span style="font-size:16px">⎋</span> của Safari → <b>Thêm vào Màn hình chính</b>. Ứng dụng sẽ mở toàn màn hình, chạy được khi không có mạng và giữ dữ liệu ổn định hơn.</div><button aria-label="Đóng" onclick="store.set('hideTip',true);this.parentNode.remove()">×</button></div>` : '';
+  main.innerHTML = `<div class="wrap">${tip}
   <div class="hero"><h2>Ôn tập Kế toán tài chính</h2><p>Nội dung đầy đủ theo chương: tóm tắt lý thuyết, tài liệu gốc (slide, giáo trình Kieso, bài tập), trắc nghiệm có chấm điểm & đáp án, bài tập tự luận được AI chấm điểm và nhận xét.</p></div>
   <div class="stats">
     <div class="stat"><b>${CH.length}</b><span>chương / chuyên đề</span></div>
@@ -318,14 +322,59 @@ function theoryHTML(c) {
 }
 
 /* ---------- Tài liệu gốc (PDF) ---------- */
+/* Kho PDF trên máy (IndexedDB) – dùng cho bản web/iPhone/iPad, nơi không kèm sẵn PDF */
+const pdfDB = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('ktc_pdfs', 1); r.onupgradeneeded = () => r.result.createObjectStore('pdf'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('pdf', mode); const q = fn(t.objectStore('pdf')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return { get: n => tx('readonly', s => s.get(n)), put: (n, blob) => tx('readwrite', s => s.put(blob, n)), del: n => tx('readwrite', s => s.delete(n)), keys: () => tx('readonly', s => s.getAllKeys()) };
+})();
+const ALL_DOCS = () => CH.flatMap(c => (c.docs || []).map(d => d.file));
+let pdfURL = null;
+async function pdfSource(file) { // trả về địa chỉ hiển thị được, hoặc null nếu chưa có
+  const url = 'docs/' + encodeURIComponent(file);
+  if (!IS_WEB) return url; // ứng dụng Windows: PDF nằm sẵn trong thư mục docs
+  try { const r = await fetch(url, { method: 'HEAD', cache: 'no-store' }); if (r.ok && /pdf/i.test(r.headers.get('content-type') || '')) return url; } catch (e) {}
+  try { const b = await pdfDB.get(file); if (b) { if (pdfURL) URL.revokeObjectURL(pdfURL); pdfURL = URL.createObjectURL(b); return pdfURL; } } catch (e) {}
+  return null;
+}
+async function savePDFs(files, forName) { // lưu file người dùng chọn; khớp theo tên nếu không chỉ định
+  const names = ALL_DOCS(); const nrm = s => s.normalize('NFC').toLowerCase().trim();
+  let saved = 0, skipped = [];
+  for (const f of files) {
+    const target = forName || names.find(n => nrm(n) === nrm(f.name));
+    if (!target) { skipped.push(f.name); continue; }
+    await pdfDB.put(target, f); saved++;
+  }
+  return { saved, skipped };
+}
 function viewDocs(c, head, arg) {
   const docs = c.docs || []; const k = Math.min(+arg || 0, docs.length - 1);
   const ic = t => t === 'Slide' ? 's' : t === 'Bài tập' ? 'b' : '';
   const list = docs.map((d, i) => `<button class="doc ${i === k ? 'active' : ''}" onclick="location.hash='#/ch/${c.id}/docs/${i}'"><span class="ic ${ic(d.type)}">PDF</span><span><b>${esc(d.type)}</b><small>${esc(d.file)}</small></span></button>`).join('');
   const d = docs[k];
-  main.innerHTML = `<div class="wrap">${head}<div class="doclist">${list}</div>
-   ${d ? `<div class="row" style="margin-bottom:8px"><span class="hint">Đang xem: <b>${esc(d.file)}</b> · dùng Ctrl+F trong khung để tìm, nút ⤢ để xem toàn màn hình.</span><span class="spacer"></span><button class="btn ghost small" onclick="window.open('docs/${encodeURIComponent(d.file)}')">⤢ Mở cửa sổ riêng</button></div>
-   <div class="viewer"><iframe src="docs/${encodeURIComponent(d.file)}#view=FitH"></iframe></div>` : '<div class="empty">Chưa có tài liệu.</div>'}</div>`;
+  main.innerHTML = `<div class="wrap">${head}<div class="doclist">${list}</div><div id="docview">${d ? '<div class="empty">Đang mở tài liệu…</div>' : '<div class="empty">Chưa có tài liệu.</div>'}</div></div>`;
+  if (!d) return;
+  const box = $('#docview');
+  pdfSource(d.file).then(src => {
+    if (!$('#docview') || $('#docview') !== box) return;
+    if (src) {
+      box.innerHTML = `<div class="row" style="margin-bottom:8px"><span class="hint">Đang xem: <b>${esc(d.file)}</b>${IS_WEB ? '' : ' · dùng Ctrl+F trong khung để tìm.'}</span><span class="spacer"></span><a class="btn ghost small" href="${src}" target="_blank" rel="noopener">⤢ Mở toàn màn hình</a>${src.startsWith('blob:') ? '<button class="btn ghost small" id="pdfdel">Xóa khỏi máy</button>' : ''}</div>
+        <div class="viewer"><iframe src="${src}#view=FitH"></iframe></div>
+        ${IS_WEB ? '<p class="hint">Trên iPhone/iPad, khung xem có thể chỉ hiện trang đầu – bấm “Mở toàn màn hình” để xem và lật đủ các trang.</p>' : ''}`;
+      const del = $('#pdfdel'); if (del) del.onclick = async () => { await pdfDB.del(d.file); viewDocs(c, head, arg); };
+      return;
+    }
+    box.innerHTML = `<div class="pdfpick"><h3 style="font-family:var(--serif);color:var(--moss);margin:0">Chưa có file PDF này trên máy</h3>
+      <p>Bản web không kèm giáo trình/slide (tài liệu có bản quyền). Chọn file PDF bạn có (từ ứng dụng <b>Tệp</b>, iCloud Drive, Google Drive…) – file chỉ lưu trên thiết bị này.<br>Cần file: <b>${esc(d.file)}</b></p>
+      <div class="row" style="justify-content:center">
+        <label class="btn">Chọn file cho tài liệu này<input type="file" accept="application/pdf,.pdf" id="pick1"></label>
+        <label class="btn ghost">Nạp nhiều PDF cùng lúc<input type="file" accept="application/pdf,.pdf" multiple id="pickn"></label>
+      </div><p class="hint" id="pickmsg" style="margin-top:12px">“Nạp nhiều PDF” tự khớp theo tên file (giữ nguyên tên gốc như trong danh sách).</p></div>`;
+    const done = r => { $('#pickmsg').innerHTML = `Đã lưu ${r.saved} file.` + (r.skipped.length ? ` Bỏ qua ${r.skipped.length} file không khớp tên: ${esc(r.skipped.slice(0, 5).join(', '))}${r.skipped.length > 5 ? '…' : ''}` : ''); if (r.saved) setTimeout(() => viewDocs(c, head, arg), r.skipped.length ? 1800 : 300); };
+    $('#pick1').onchange = async e => { if (e.target.files.length) done(await savePDFs(e.target.files, d.file)); };
+    $('#pickn').onchange = async e => { if (e.target.files.length) done(await savePDFs(e.target.files)); };
+  });
 }
 
 /* ---------- Trắc nghiệm chương ---------- */
@@ -563,7 +612,8 @@ function viewSearch(term) {
 /* ---------- Router ---------- */
 function route() {
   const p = (location.hash || '#/').slice(2).split('/');
-  renderNav(); main.scrollTop = 0;
+  document.body.classList.remove('menu-open');
+  renderNav(); main.scrollTop = 0; window.scrollTo(0, 0);
   if (p[0] === 'ch') viewChapter(p[1], p[2], p[3]);
   else if (p[0] === 'exam') viewExam();
   else if (p[0] === 'history') viewHistory();
@@ -573,4 +623,11 @@ function route() {
 }
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) location.hash = '#/search/' + encodeURIComponent(e.target.value.trim()); });
 window.addEventListener('hashchange', route);
+/* Menu trượt trên màn hình nhỏ */
+$('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');
+$('#backdrop').onclick = () => document.body.classList.remove('menu-open');
+$('#nav').addEventListener('click', e => { if (e.target.closest('a')) document.body.classList.remove('menu-open'); });
+/* Bản web (PWA): chạy không cần mạng sau lần mở đầu tiên */
+const IS_WEB = /^https?:$/.test(location.protocol);
+if (IS_WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 route();

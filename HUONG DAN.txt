@@ -1,5 +1,6 @@
 ỨNG DỤNG ÔN TẬP KẾ TOÁN TÀI CHÍNH
 ==================================
+Thực hiện bởi @nhuyng2701 – https://github.com/nhuyng2701/on-tap-ke-toan-tai-chinh
 
 0. CÀI ĐẶT TRÊN MÁY KHÁC (từ file .zip)
    - Yêu cầu: Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.

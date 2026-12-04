@@ -2,6 +2,8 @@
 
 Ứng dụng Windows để ôn tập môn **Kế toán tài chính** (IFRS – giáo trình Kieso, chuẩn mực và chế độ kế toán Việt Nam). Nội dung chia theo chương; có trắc nghiệm chấm điểm ngay và bài tập tự luận chấm bằng AI.
 
+Thực hiện bởi **[@nhuyng2701](https://github.com/nhuyng2701)**.
+
 ## Tính năng
 
 - **12 chuyên đề/chương**: Pháp lý KTTC Việt Nam, BCTC & chuẩn mực, khuôn mẫu lý thuyết, hệ thống thông tin kế toán, báo cáo thu nhập, BCTHTC & BCLCTT, giá trị thời gian của tiền, doanh thu, tiền & phải thu, hàng tồn kho (2 chương), công bố thông tin.

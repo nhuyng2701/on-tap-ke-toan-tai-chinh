@@ -131,6 +131,12 @@ h2.title{font-size:30px;margin:0 0 4px;line-height:1.2;color:var(--moss);font-we
 .theory th,.theory td,.ex th,.ex td,.sol th,.sol td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
 .theory th,.ex th,.sol th{background:var(--sage-soft);color:var(--moss)}
 td.r,th.r{text-align:right}
+/* Bảng số liệu trong đề bài tự luận */
+table.data{width:auto;min-width:min(100%,440px)}
+table.data td.n,table.data th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.data tr:nth-child(even) td{background:var(--paper)}
+table.data tr.sub td{font-weight:600;color:var(--moss);background:transparent}
+.ex p.req{margin:12px 0 4px}
 .note{background:var(--sky-soft);border-left:4px solid var(--sky);padding:10px 14px;border-radius:8px;margin:12px 0}
 .key{background:var(--clay-soft);border-left:4px solid var(--clay);padding:10px 14px;border-radius:8px;margin:12px 0}
 .formula{font-family:Consolas,"Cascadia Mono",Menlo,monospace;background:var(--code-bg);border:1px solid var(--line);padding:10px 14px;border-radius:8px;margin:10px 0;white-space:pre-wrap;font-size:13.5px}

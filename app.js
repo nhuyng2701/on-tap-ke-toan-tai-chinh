@@ -314,8 +314,8 @@ const ART = (() => {
   };
   const card = id => `<svg viewBox="0 0 360 178" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${blob}${(scenes[id] || scenes.ch1)()}</svg>`;
   const hero = () => `<svg viewBox="0 0 520 400" aria-hidden="true">
-    <circle cx="300" cy="215" r="170" fill="#e0f0f1"/><circle cx="430" cy="90" r="40" fill="#eef7f7"/>
-    ${[...Array(5)].map((_, i) => [...Array(4)].map((_, j) => `<circle cx="${40 + i * 16}" cy="${300 + j * 16}" r="2.6" fill="${M}"/>`).join('')).join('')}
+    <circle class="hb" cx="300" cy="215" r="170" fill="#e0f0f1"/><circle class="hb2" cx="430" cy="90" r="40" fill="#eef7f7"/>
+    <g class="dots">${[...Array(5)].map((_, i) => [...Array(4)].map((_, j) => `<circle cx="${40 + i * 16}" cy="${300 + j * 16}" r="2.6" fill="${M}"/>`).join('')).join('')}</g>
     <g transform="translate(96 40)"><rect x="6" y="8" width="170" height="130" rx="12" fill="${D}" opacity=".12"/><rect width="170" height="130" rx="12" fill="${W}" stroke="${D}" stroke-width="3"/><rect x="18" y="18" width="70" height="8" rx="4" fill="${S}"/><rect x="18" y="32" width="46" height="6" rx="3" fill="${S}"/>${[44, 70, 56, 92].map((h, i) => `<rect x="${30 + i * 32}" y="${112 - h}" width="20" height="${h}" rx="3" fill="${i % 2 ? T : D}"/>`).join('')}<rect x="18" y="112" width="134" height="3" fill="${D}"/></g>
     <g transform="translate(250 92)"><rect x="8" y="10" width="140" height="176" rx="12" fill="${D}" opacity=".12"/><rect width="140" height="176" rx="12" fill="${W}" stroke="${D}" stroke-width="3"/><rect x="16" y="16" width="80" height="8" rx="4" fill="${T}"/>${[0, 1, 2].map(i => `<rect x="16" y="${34 + i * 12}" width="${108 - i * 18}" height="6" rx="3" fill="${S}"/>`).join('')}<circle cx="52" cy="118" r="30" fill="${M}"/><path d="M52 118 L52 88 A30 30 0 0 1 80 128 Z" fill="${T}"/><path d="M56 113 L56 84 A30 30 0 0 1 84 109 Z" fill="${D}"/>${[0, 1, 2, 3].map(i => `<rect x="94" y="${100 + i * 11}" width="32" height="5" rx="2.5" fill="${S}"/>`).join('')}</g>
     <g transform="translate(372 30)"><rect width="112" height="84" rx="10" fill="${W}" stroke="${D}" stroke-width="3"/><rect width="112" height="18" rx="9" fill="${T}"/><rect y="9" width="112" height="9" fill="${T}"/>${[0, 1, 2].map(i => `<circle cx="${12 + i * 10}" cy="9" r="2.6" fill="${W}"/>`).join('')}${[24, 36, 30, 46, 40].map((h, i) => `<rect x="${16 + i * 17}" y="${74 - h}" width="10" height="${h}" rx="2" fill="${i % 2 ? D : T}"/>`).join('')}</g>
@@ -324,7 +324,7 @@ const ART = (() => {
     ${coins(398, 330, 5)}${coins(440, 330, 3)}
     <g transform="translate(408 168)"><path d="M0 12 a12 12 0 0 1 12 -12 h62 a12 12 0 0 1 12 12 v26 a12 12 0 0 1 -12 12 h-46 l-16 14 v-14 a12 12 0 0 1 -12 -12z" fill="${T}"/><rect x="14" y="16" width="56" height="6" rx="3" fill="${W}"/><rect x="14" y="28" width="38" height="6" rx="3" fill="${W}" opacity=".7"/></g>
     ${check(236, 70, 20)}
-    <rect x="40" y="378" width="460" height="3" rx="1.5" fill="${D}" opacity=".85"/>
+    <rect class="hl" x="40" y="378" width="460" height="3" rx="1.5" fill="${D}" opacity=".85"/>
   </svg>`;
   return { card, hero };
 })();
@@ -503,7 +503,7 @@ async function viewDocs(c, head, arg) {
 function renderQuizSetup(c) {
   const n = (c.quiz || []).length;
   $('#quiz').innerHTML = `<div class="card"><h3>Bài trắc nghiệm – ${esc(c.short || c.title)}</h3>
-   <p>Ngân hàng gồm <b>${n}</b> câu (biên soạn từ file bài tập của chương và bộ câu hỏi “Xác định khoản mục IFRS”). Chấm điểm thang 10 ngay khi nộp, kèm đáp án và giải thích.</p>
+   <p>Ngân hàng gồm <b>${n}</b> câu (biên soạn từ file bài tập của chương và các bộ câu hỏi tổng hợp của lớp). Chấm điểm thang 10 ngay khi nộp, kèm đáp án và giải thích.</p>
    <div class="row"><label>Số câu:&nbsp;<select id="qn">${[10, 15, 20, 30, 40].filter(x => x < n).map(x => `<option value="${x}">${x} câu</option>`).join('')}<option value="${n}" selected>Tất cả (${n})</option></select></label>
    <label class="row" style="gap:6px"><input type="checkbox" id="qs" checked> Xáo trộn thứ tự câu</label><span class="spacer"></span>
    <button class="btn" id="qstart">Bắt đầu làm bài</button></div></div>`;
@@ -745,6 +745,15 @@ function route() {
 }
 document.querySelectorAll('.qinput').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { location.hash = '#/search/' + encodeURIComponent(e.target.value.trim()); e.target.blur(); } }));
 window.addEventListener('hashchange', route);
+/* Chế độ sáng/tối: mặc định theo hệ thống, bấm nút để chọn và ghi nhớ */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0e1e29' : '#ffffff';
+  const b = $('#themeBtn'); if (b) b.title = t === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối';
+}
+applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+$('#themeBtn').onclick = () => { const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; store.set('theme', t); applyTheme(t); };
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', e => { if (!store.get('theme', null)) applyTheme(e.matches ? 'dark' : 'light'); });
 /* Menu trượt trên màn hình nhỏ */
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');
 $('#backdrop').onclick = () => document.body.classList.remove('menu-open');

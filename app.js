@@ -257,15 +257,90 @@ Chỉ trả về MỘT đối tượng JSON hợp lệ, không có văn bản n�
 /* ---------- Thanh điều hướng ---------- */
 function renderNav() {
   const r = location.hash || '#/';
-  const item = (href, num, label, extra = '') => `<a href="${href}" class="${(href === '#/' ? (r === '#/' || r === '#') : (r === href || r.startsWith(href + '/'))) ? 'active' : ''}"><span class="num">${num}</span><span>${label}</span>${extra}</a>`;
-  let h = '<div class="sec">Tổng quan</div>' + item('#/', '⌂', 'Trang chủ');
-  h += '<div class="sec">Nội dung theo chương</div>';
-  CH.forEach(c => { const b = bestScore(c.id); h += item('#/ch/' + c.id, c.num === 0 ? 'VN' : c.num, c.short || c.title, b != null ? `<span class="best">${b.toFixed(1)}</span>` : ''); });
-  h += '<div class="sec">Luyện thi</div>' + item('#/exam', '✎', 'Thi tổng hợp') + item('#/history', '☰', 'Lịch sử & điểm số') + item('#/settings', '⚙', 'Cài đặt AI');
-  $('#nav').innerHTML = h;
+  const on = href => href === '#/' ? (r === '#/' || r === '#') : (r === href || r.startsWith(href + '/'));
+  const item = (href, num, label, extra = '') => `<a href="${href}" class="${on(href) ? 'active' : ''}"><span class="num">${num}</span><span>${label}</span>${extra}</a>`;
+  const best = c => { const b = bestScore(c.id); return b != null ? `<span class="best">${b.toFixed(1)}</span>` : ''; };
+  const chItems = CH.map(c => item('#/ch/' + c.id, c.num === 0 ? 'VN' : c.num, esc(c.short || c.title), best(c))).join('');
+  // Menu ngăn kéo (điện thoại)
+  $('#nav').innerHTML = '<div class="sec">Tổng quan</div>' + item('#/', '⌂', 'Trang chủ') + '<div class="sec">Nội dung theo chương</div>' + chItems
+    + '<div class="sec">Luyện thi</div>' + item('#/exam', '✎', 'Thi tổng hợp') + item('#/history', '☰', 'Kết quả học tập') + item('#/settings', '⚙', 'Cài đặt AI chấm bài');
+  // Thanh menu ngang (máy tính)
+  const inCh = r.startsWith('#/ch/');
+  $('#topnav').innerHTML = `<a href="#/" class="${on('#/') ? 'active' : ''}">Trang chủ</a>
+    <div class="dd ${inCh ? 'active' : ''}" id="dd"><button type="button" aria-haspopup="true">Chương học <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddpanel">${chItems}</div></div>
+    <a href="#/exam" class="${on('#/exam') ? 'active' : ''}">Luyện đề</a>
+    <a href="#/history" class="${on('#/history') ? 'active' : ''}">Kết quả</a>`;
+  const dd = $('#dd'); dd.querySelector('button').onclick = e => { e.stopPropagation(); dd.classList.toggle('open'); };
+  if (matchMedia('(hover:hover)').matches) { dd.onmouseenter = () => dd.classList.add('open'); dd.onmouseleave = () => dd.classList.remove('open'); }
   const s = settings();
-  $('#aistatus').innerHTML = `<span class="dot ${s.apiKey ? 'on' : ''}"></span>${s.apiKey ? 'AI chấm điểm: ' + esc(PROVIDERS[s.provider].name.split(' ')[0]) + ' · ' + esc(s.model) : 'AI chấm điểm: chưa có API key'}`;
+  const st = s.apiKey ? 'AI chấm điểm: ' + esc(PROVIDERS[s.provider].name.split(' ')[0]) + ' · ' + esc(s.model) : 'AI chấm điểm: chưa có API key';
+  $('#aistatus').innerHTML = `<span class="dot ${s.apiKey ? 'on' : ''}"></span>${st}`;
+  const ab = $('#aibtn'); ab.title = st; ab.querySelector('.dot').className = 'dot' + (s.apiKey ? ' on' : '');
+  ab.classList.toggle('active', on('#/settings'));
 }
+document.addEventListener('click', e => { const dd = $('#dd'); if (dd && !e.target.closest('#dd')) dd.classList.remove('open'); });
+
+/* ---------- Hình minh họa (SVG tự vẽ) ---------- */
+const ART = (() => {
+  const L = '#eaf4f6', M = '#9fd3d6', T = '#2aa3a8', D = '#10304a', G = '#f2b53c', W = '#ffffff', S = '#b9cdd8';
+  const doc = (x, y, w, h, head = T) => `<g><rect x="${x + 5}" y="${y + 6}" width="${w}" height="${h}" rx="6" fill="#000" opacity=".18"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${W}"/><rect x="${x + 10}" y="${y + 10}" width="${w * .55}" height="7" rx="3" fill="${head}"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${x + 10}" y="${y + 26 + i * 12}" width="${w - 20 - (i % 2) * w * .2}" height="5" rx="2.5" fill="${S}"/>`).join('')}</g>`;
+  const bars = (x, y, w, h) => { const bw = w / 7; return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${W}"/>${[.35, .55, .45, .8].map((k, i) => `<rect x="${x + bw * (1 + i * 1.4)}" y="${y + h - 12 - (h - 30) * k}" width="${bw}" height="${(h - 30) * k}" rx="2" fill="${i % 2 ? D : T}"/>`).join('')}<rect x="${x + 10}" y="${y + h - 12}" width="${w - 20}" height="2.5" fill="${D}"/></g>`; };
+  const pie = (cx, cy, r) => `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="${M}"/><path d="M${cx} ${cy} L${cx} ${cy - r} A${r} ${r} 0 0 1 ${cx + r * .95} ${cy + r * .3} Z" fill="${T}"/><path d="M${cx + 4} ${cy - 4} L${cx + 4} ${cy - r - 4} A${r} ${r} 0 0 1 ${cx + r + 3} ${cy - 6} Z" fill="${D}" opacity=".85"/></g>`;
+  const calc = (x, y, w, h) => `<g><rect x="${x + 4}" y="${y + 6}" width="${w}" height="${h}" rx="8" fill="#000" opacity=".2"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#183f58" stroke="${M}" stroke-width="2"/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h * .2}" rx="3" fill="${G}"/>${[0, 1, 2, 3].map(r => [0, 1, 2].map(c => `<rect x="${x + 8 + c * (w - 16) / 3}" y="${y + h * .2 + 16 + r * (h * .8 - 24) / 4}" width="${(w - 16) / 3 - 5}" height="${(h * .8 - 24) / 4 - 5}" rx="2" fill="${L}"/>`).join('')).join('')}</g>`;
+  const coins = (x, y, n = 4) => `<g>${[...Array(n)].map((_, i) => `<ellipse cx="${x}" cy="${y - i * 7}" rx="18" ry="6" fill="${i === n - 1 ? '#ffd36e' : G}" stroke="#c98d1a" stroke-width="1.5"/>`).join('')}</g>`;
+  const box = (x, y, s) => `<g><path d="M${x} ${y + s * .25} L${x + s * .5} ${y} L${x + s * 1.25} ${y} L${x + s * .75} ${y + s * .25} Z" fill="#e9bf7d"/><rect x="${x}" y="${y + s * .25}" width="${s * .75}" height="${s * .75}" fill="#d9a35b"/><path d="M${x + s * .75} ${y + s * .25} L${x + s * 1.25} ${y} L${x + s * 1.25} ${y + s * .75} L${x + s * .75} ${y + s}" fill="#b9843f"/><rect x="${x + s * .3}" y="${y + s * .25}" width="${s * .15}" height="${s * .3}" fill="#f6dfb3"/></g>`;
+  const mag = (cx, cy, r) => `<g><line x1="${cx + r * .7}" y1="${cy + r * .7}" x2="${cx + r * 1.5}" y2="${cy + r * 1.5}" stroke="${D}" stroke-width="${r * .32}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${W}" fill-opacity=".25" stroke="${L}" stroke-width="${r * .22}"/></g>`;
+  const clock = (cx, cy, r) => `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="${W}" stroke="${T}" stroke-width="5"/>${[0, 1, 2, 3].map(i => `<circle cx="${cx + Math.sin(i * Math.PI / 2) * r * .78}" cy="${cy - Math.cos(i * Math.PI / 2) * r * .78}" r="2.5" fill="${D}"/>`).join('')}<path d="M${cx} ${cy} L${cx} ${cy - r * .55} M${cx} ${cy} L${cx + r * .4} ${cy + r * .15}" stroke="${D}" stroke-width="4" stroke-linecap="round"/></g>`;
+  const scale = (x, y, w) => `<g stroke="${L}" stroke-width="4" stroke-linecap="round" fill="none"><line x1="${x + w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y + w * .7}"/><line x1="${x + w * .2}" y1="${y + w * .78}" x2="${x + w * .8}" y2="${y + w * .78}"/><line x1="${x}" y1="${y + w * .12}" x2="${x + w}" y2="${y + w * .12}"/><path d="M${x} ${y + w * .12} l-14 34 h28 z M${x + w} ${y + w * .12} l-14 34 h28 z" fill="${M}" fill-opacity=".5"/></g>`;
+  const pillars = (x, y, w) => `<g fill="${L}"><path d="M${x} ${y + w * .28} L${x + w / 2} ${y} L${x + w} ${y + w * .28} Z" fill="${M}"/>${[0, 1, 2, 3].map(i => `<rect x="${x + w * (.1 + i * .22)}" y="${y + w * .34}" width="${w * .12}" height="${w * .46}" rx="2"/>`).join('')}<rect x="${x - 4}" y="${y + w * .82}" width="${w + 8}" height="${w * .1}" rx="2" fill="${T}"/></g>`;
+  const monitor = (x, y, w, h) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${W}" stroke="${M}" stroke-width="3"/><polyline points="${[[.1, .78], [.3, .55], [.48, .64], [.68, .32], [.88, .2]].map(p => (x + w * p[0]) + ',' + (y + h * p[1])).join(' ')}" fill="none" stroke="${T}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x + w * .88}" cy="${y + h * .2}" r="5" fill="${G}"/><rect x="${x + w * .44}" y="${y + h}" width="${w * .12}" height="12" fill="${M}"/><rect x="${x + w * .3}" y="${y + h + 12}" width="${w * .4}" height="5" rx="2" fill="${M}"/></g>`;
+  const ccard = (x, y, w) => `<g><rect x="${x}" y="${y}" width="${w}" height="${w * .62}" rx="8" fill="${T}"/><rect x="${x}" y="${y + w * .14}" width="${w}" height="${w * .1}" fill="${D}"/><rect x="${x + w * .1}" y="${y + w * .36}" width="${w * .18}" height="${w * .12}" rx="2" fill="${G}"/><rect x="${x + w * .1}" y="${y + w * .5}" width="${w * .6}" height="4" rx="2" fill="${L}"/></g>`;
+  const check = (cx, cy, r) => `<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="${T}"/><path d="M${cx - r * .45} ${cy} l${r * .3} ${r * .32} l${r * .6} ${r * .62 * -1}" fill="none" stroke="${W}" stroke-width="${r * .22}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const bag = (x, y, s) => `<g><path d="M${x + s * .3} ${y + s * .25} q${s * .2} -${s * .35} ${s * .4} 0" fill="none" stroke="${L}" stroke-width="5"/><rect x="${x}" y="${y + s * .22}" width="${s}" height="${s * .8}" rx="8" fill="${T}"/><rect x="${x + s * .2}" y="${y + s * .5}" width="${s * .6}" height="5" rx="2" fill="${L}"/></g>`;
+  const blob = '<circle cx="250" cy="40" r="110" fill="#fff" opacity=".06"/><circle cx="60" cy="170" r="70" fill="#fff" opacity=".05"/>';
+  const scenes = {
+    ch0: () => scale(66, 26, 80) + doc(178, 28, 92, 112, G) + check(276, 40, 16),
+    ch1: () => doc(70, 22, 88, 114) + bars(170, 40, 112, 88) + pie(286, 40, 22),
+    ch2: () => pillars(78, 26, 110) + doc(206, 34, 84, 104),
+    ch3: () => monitor(62, 26, 134, 84) + doc(212, 36, 80, 102) + coins(198, 150, 3),
+    ch4: () => monitor(84, 22, 150, 92) + pie(270, 58, 26) + coins(252, 152, 3),
+    ch5: () => doc(64, 26, 86, 110) + scale(170, 30, 92) + bars(268, 82, 64, 56),
+    ch6: () => clock(118, 82, 46) + coins(208, 140, 5) + coins(250, 140, 3) + monitor(236, 22, 80, 54),
+    ch7: () => bag(76, 40, 70) + doc(170, 26, 86, 112, G) + check(264, 46, 17),
+    ch8: () => ccard(70, 52, 96) + coins(196, 142, 5) + calc(222, 24, 62, 104),
+    ch9: () => box(64, 60, 70) + box(140, 84, 56) + bars(226, 30, 96, 86),
+    ch10: () => box(70, 62, 66) + doc(170, 26, 84, 110) + mag(272, 64, 26),
+    ch11: () => doc(76, 22, 92, 116) + mag(186, 62, 34) + check(272, 40, 18)
+  };
+  const card = id => `<svg viewBox="0 0 360 178" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${blob}${(scenes[id] || scenes.ch1)()}</svg>`;
+  const hero = () => `<svg viewBox="0 0 520 400" aria-hidden="true">
+    <circle cx="300" cy="215" r="170" fill="#e0f0f1"/><circle cx="430" cy="90" r="40" fill="#eef7f7"/>
+    ${[...Array(5)].map((_, i) => [...Array(4)].map((_, j) => `<circle cx="${40 + i * 16}" cy="${300 + j * 16}" r="2.6" fill="${M}"/>`).join('')).join('')}
+    <g transform="translate(96 40)"><rect x="6" y="8" width="170" height="130" rx="12" fill="${D}" opacity=".12"/><rect width="170" height="130" rx="12" fill="${W}" stroke="${D}" stroke-width="3"/><rect x="18" y="18" width="70" height="8" rx="4" fill="${S}"/><rect x="18" y="32" width="46" height="6" rx="3" fill="${S}"/>${[44, 70, 56, 92].map((h, i) => `<rect x="${30 + i * 32}" y="${112 - h}" width="20" height="${h}" rx="3" fill="${i % 2 ? T : D}"/>`).join('')}<rect x="18" y="112" width="134" height="3" fill="${D}"/></g>
+    <g transform="translate(250 92)"><rect x="8" y="10" width="140" height="176" rx="12" fill="${D}" opacity=".12"/><rect width="140" height="176" rx="12" fill="${W}" stroke="${D}" stroke-width="3"/><rect x="16" y="16" width="80" height="8" rx="4" fill="${T}"/>${[0, 1, 2].map(i => `<rect x="16" y="${34 + i * 12}" width="${108 - i * 18}" height="6" rx="3" fill="${S}"/>`).join('')}<circle cx="52" cy="118" r="30" fill="${M}"/><path d="M52 118 L52 88 A30 30 0 0 1 80 128 Z" fill="${T}"/><path d="M56 113 L56 84 A30 30 0 0 1 84 109 Z" fill="${D}"/>${[0, 1, 2, 3].map(i => `<rect x="94" y="${100 + i * 11}" width="32" height="5" rx="2.5" fill="${S}"/>`).join('')}</g>
+    <g transform="translate(372 30)"><rect width="112" height="84" rx="10" fill="${W}" stroke="${D}" stroke-width="3"/><rect width="112" height="18" rx="9" fill="${T}"/><rect y="9" width="112" height="9" fill="${T}"/>${[0, 1, 2].map(i => `<circle cx="${12 + i * 10}" cy="9" r="2.6" fill="${W}"/>`).join('')}${[24, 36, 30, 46, 40].map((h, i) => `<rect x="${16 + i * 17}" y="${74 - h}" width="10" height="${h}" rx="2" fill="${i % 2 ? D : T}"/>`).join('')}</g>
+    <g transform="translate(64 196)"><rect x="6" y="10" width="112" height="160" rx="14" fill="${D}" opacity=".15"/><rect width="112" height="160" rx="14" fill="${D}"/><rect x="12" y="12" width="88" height="30" rx="5" fill="${G}"/>${[0, 1, 2, 3].map(r => [0, 1, 2].map(c => `<rect x="${12 + c * 31}" y="${52 + r * 26}" width="26" height="20" rx="4" fill="${c === 2 && r === 3 ? T : L}"/>`).join('')).join('')}</g>
+    <g transform="translate(196 262)"><rect x="-6" y="6" width="150" height="104" rx="8" fill="${D}" opacity=".12"/><rect x="-14" y="-6" width="150" height="104" rx="8" fill="${W}" stroke="${D}" stroke-width="3" transform="rotate(-6)"/>${[0, 1, 2, 3, 4].map(i => `<rect x="4" y="${10 + i * 16}" width="${110 - (i % 2) * 30}" height="6" rx="3" fill="${S}" transform="rotate(-6)"/>`).join('')}</g>
+    ${coins(398, 330, 5)}${coins(440, 330, 3)}
+    <g transform="translate(408 168)"><path d="M0 12 a12 12 0 0 1 12 -12 h62 a12 12 0 0 1 12 12 v26 a12 12 0 0 1 -12 12 h-46 l-16 14 v-14 a12 12 0 0 1 -12 -12z" fill="${T}"/><rect x="14" y="16" width="56" height="6" rx="3" fill="${W}"/><rect x="14" y="28" width="38" height="6" rx="3" fill="${W}" opacity=".7"/></g>
+    ${check(236, 70, 20)}
+    <rect x="40" y="378" width="460" height="3" rx="1.5" fill="${D}" opacity=".85"/>
+  </svg>`;
+  return { card, hero };
+})();
+const icon = {
+  book: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>',
+  quiz: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>',
+  cap: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2v3.6L12 21l7-4.2v-3.6L12 17z"/></svg>',
+  pen: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  layers: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>',
+  check: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>',
+  ai: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>',
+  doc: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>'
+};
+const stars = b => { const n = b == null ? 0 : Math.round(b / 2); return `<span class="stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span><small>${b == null ? 'Chưa làm' : b.toFixed(1)}</small></span>`; };
+const level = b => b == null ? 'Chưa học' : b >= 8 ? 'Giỏi' : b >= 6.5 ? 'Khá' : b >= 5 ? 'Đạt' : 'Cần ôn thêm';
 
 /* ---------- Trang chủ ---------- */
 function viewHome() {
@@ -276,25 +351,38 @@ function viewHome() {
   const done = CH.filter(c => bestScore(c.id) != null).length;
   let cards = CH.map(c => {
     const b = bestScore(c.id);
-    return `<a class="chcard" href="#/ch/${c.id}"><span class="n">${chLabel(c)}</span><h4>${esc(c.title)}</h4><p>${esc(c.desc || '')}</p>
-    <div class="progress"><i style="width:${b != null ? b * 10 : 0}%"></i></div>
-    <div class="meta"><span class="pill g">${(c.theory || []).length} mục lý thuyết</span><span class="pill">${(c.quiz || []).length} trắc nghiệm</span><span class="pill c">${(c.exercises || []).length} tự luận</span>${b != null ? `<span class="pill g">Cao nhất ${b.toFixed(1)}/10</span>` : ''}</div></a>`;
+    return `<a class="chcard" href="#/ch/${c.id}"><div class="thumb">${ART.card(c.id)}<span class="tag">${esc(chLabel(c))}</span>
+      <div class="ov"><span>${icon.book} ${(c.theory || []).length} mục lý thuyết</span><span>${icon.quiz} ${(c.quiz || []).length} câu hỏi</span></div></div>
+      <div class="body"><h4>${esc(c.title)}</h4><p>${esc(c.desc || '')}</p>
+      <div class="info">${icon.cap} ${(c.exercises || []).length} bài tự luận · ${(c.docs || []).length} tài liệu gốc</div>
+      <div class="rate">${stars(b)}<b>${level(b)}</b></div>
+      <span class="btn ghost">Vào học</span></div></a>`;
   }).join('');
+  const last = store.get('lastCh', null), lastC = last && chById(last);
   // Gợi ý cài vào Màn hình chính khi mở bằng Safari trên iPhone/iPad
   const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const tip = IS_WEB && iOS && !standalone && !store.get('hideTip', false) ? `<div class="installtip" id="itip"><span style="font-size:20px">📲</span><div><b>Cài thành ứng dụng:</b> bấm nút <b>Chia sẻ</b> <span style="font-size:16px">⎋</span> của Safari → <b>Thêm vào Màn hình chính</b>. Ứng dụng sẽ mở toàn màn hình, chạy được khi không có mạng và giữ dữ liệu ổn định hơn.</div><button aria-label="Đóng" onclick="store.set('hideTip',true);this.parentNode.remove()">×</button></div>` : '';
-  main.innerHTML = `<div class="wrap">${tip}
-  <div class="hero"><h2>Ôn tập Kế toán tài chính</h2><p>Nội dung đầy đủ theo chương: tóm tắt lý thuyết, tài liệu gốc (slide, giáo trình Kieso, bài tập), trắc nghiệm có chấm điểm & đáp án, bài tập tự luận được AI chấm điểm và nhận xét.</p></div>
-  <div class="stats">
-    <div class="stat"><b>${CH.length}</b><span>chương / chuyên đề</span></div>
-    <div class="stat"><b>${totalQ}</b><span>câu trắc nghiệm</span></div>
-    <div class="stat"><b>${totalE}</b><span>bài tập tự luận</span></div>
-    <div class="stat"><b>${quizzes.length ? avg.toFixed(1) : '–'}</b><span>điểm TB · đã làm ${done}/${CH.length} chương</span></div>
-  </div>
-  <div class="row" style="margin-bottom:14px"><h3 style="font-family:var(--serif);color:var(--moss);margin:0">Các chương</h3><span class="spacer"></span><a class="btn ghost small" href="#/exam">Thi tổng hợp</a>${settings().apiKey ? '' : '<a class="btn clay small" href="#/settings">Nhập API key để AI chấm bài</a>'}</div>
+  main.innerHTML = `<div class="homebg"><div class="wrap" style="padding-bottom:0">${tip}
+  <section class="hero2"><div>
+    <h1>Chinh phục<br><span>Kế toán tài chính</span></h1>
+    <p>Ôn tập theo từng chương: tóm tắt lý thuyết IFRS và chuẩn mực Việt Nam, tài liệu gốc, trắc nghiệm chấm điểm ngay và bài tự luận được AI nhận xét.</p>
+    <div class="row"><a class="btn big" href="#/ch/${lastC ? lastC.id : 'ch1'}">${lastC ? 'Học tiếp ' + esc(chLabel(lastC)) : 'Học ngay'}</a><a class="btn ghost big" href="#/exam">Thi thử tổng hợp</a></div>
+  </div><div class="art">${ART.hero()}</div></section></div></div>
+  <div class="wrap" style="padding-top:26px;padding-bottom:0"><div class="stats">
+    <div class="stat"><span class="si">${icon.layers}</span><div><b>${CH.length}</b><span>chương / chuyên đề</span></div></div>
+    <div class="stat"><span class="si">${icon.check}</span><div><b>${totalQ}</b><span>câu trắc nghiệm</span></div></div>
+    <div class="stat"><span class="si">${icon.pen}</span><div><b>${totalE}</b><span>bài tập tự luận</span></div></div>
+    <div class="stat"><span class="si">${icon.star}</span><div><b>${quizzes.length ? avg.toFixed(1) : '–'}</b><span>điểm TB · đã làm ${done}/${CH.length} chương</span></div></div>
+  </div></div>
+  <div class="wrap" style="padding-top:8px">
+  <div class="sechead"><div><h3>Các chương học</h3><p>Chọn một chương để xem lý thuyết, tài liệu, trắc nghiệm và bài tập.</p></div><span class="spacer"></span>${settings().apiKey ? '' : '<a class="btn clay small" href="#/settings">Nhập API key để AI chấm bài</a>'}</div>
   <div class="grid">${cards}</div>
-  <p class="credit-line">Thực hiện bởi <a href="https://github.com/nhuyng2701" target="_blank" rel="noopener">@nhuyng2701</a> · <a href="https://github.com/nhuyng2701/on-tap-ke-toan-tai-chinh" target="_blank" rel="noopener">Mã nguồn trên GitHub</a></p></div>`;
+  <div class="features">
+    <div class="feature"><div class="fi">${icon.check}</div><h4>Trắc nghiệm chấm ngay</h4><p>Chấm thang 10 khi nộp bài, có đáp án và giải thích từng câu; thi tổng hợp có đồng hồ đếm ngược.</p></div>
+    <div class="feature"><div class="fi">${icon.ai}</div><h4>AI chấm bài tự luận</h4><p>Dùng API key Claude, Gemini hoặc Grok để AI cho điểm, chỉ ra ý đúng, lỗi sai và gợi ý ôn tập.</p></div>
+    <div class="feature"><div class="fi">${icon.doc}</div><h4>Tài liệu gốc & của tôi</h4><p>Đọc slide, bài tập ngay trong ứng dụng và lưu thêm bài viết tay, ghi chép của riêng bạn.</p></div>
+  </div></div>`;
 }
 
 /* ---------- Trang chương ---------- */
@@ -303,7 +391,12 @@ function viewChapter(id, tab, arg) {
   const c = chById(id); if (!c) return viewHome();
   tab = tab || 'theory';
   const tabs = [['theory', 'Lý thuyết', (c.theory || []).length], ['docs', 'Tài liệu gốc', (c.docs || []).length], ['quiz', 'Trắc nghiệm', (c.quiz || []).length], ['ex', 'Bài tập tự luận', (c.exercises || []).length]];
-  const head = `<div class="crumb">${chLabel(c)}</div><h2 class="title">${esc(c.title)}</h2><p class="subtitle">${esc(c.desc || '')}</p>
+  store.set('lastCh', c.id);
+  const k = CH.indexOf(c), prev = CH[k - 1], next = CH[k + 1], b = bestScore(c.id);
+  const head = `<div class="chhead"><div class="txt"><div class="crumb">${chLabel(c)}</div><h2 class="title">${esc(c.title)}</h2><p class="subtitle">${esc(c.desc || '')}</p>
+      <div class="chmeta"><span>${(c.theory || []).length} mục lý thuyết</span><span>${(c.quiz || []).length} câu trắc nghiệm</span><span>${(c.exercises || []).length} bài tự luận</span>${b != null ? `<span>Cao nhất ${b.toFixed(1)}/10</span>` : ''}</div>
+      <div class="chnav">${prev ? `<a href="#/ch/${prev.id}">← ${esc(chLabel(prev))}</a>` : ''}${next ? `<a href="#/ch/${next.id}">${esc(chLabel(next))} →</a>` : ''}</div></div>
+      <div class="art">${ART.card(c.id)}</div></div>
     <div class="tabs">${tabs.map(t => `<a href="#/ch/${c.id}/${t[0]}" class="${tab === t[0] ? 'active' : ''}">${t[1]}<span class="cnt">${t[2]}</span></a>`).join('')}</div>`;
   if (tab === 'docs') return viewDocs(c, head, arg);
   let body = '';
@@ -353,7 +446,7 @@ async function savePDFs(files, forName) { // lưu file người dùng chọn; kh
 /* Tài liệu riêng của người học (bài viết tay, ghi chép…): lưu trong IndexedDB với khóa my/<chương>/<thời điểm>/<tên file> */
 const MY_PREFIX = id => `my/${id}/`;
 const myName = key => key.split('/').slice(3).join('/');
-async function myDocs(id) { try { return ((await pdfDB.keys()) || []).filter(k => typeof k === 'string' && k.startsWith(MY_PREFIX(id))).sort(); } catch (e) { return []; } }
+async function myDocs(id) { try { const keys = await Promise.race([pdfDB.keys(), new Promise(r => setTimeout(() => r([]), 1500))]); return (keys || []).filter(k => typeof k === 'string' && k.startsWith(MY_PREFIX(id))).sort(); } catch (e) { return []; } }
 async function addMyDocs(id, files) {
   let n = 0;
   for (const f of files) { if (!/pdf|image\//i.test(f.type) && !/\.(pdf|png|jpe?g|heic|webp)$/i.test(f.name)) continue; await pdfDB.put(MY_PREFIX(id) + Date.now() + n + '/' + f.name.replace(/\//g, '-'), f); n++; }
@@ -456,7 +549,7 @@ function runQuiz(root, items, meta) {
     st.correct = items.filter((it, k) => st.ans[k] === qOf(it).a).length;
     st.score10 = Math.round(st.correct / items.length * 100) / 10;
     addHistory({ kind: meta.kind, ch: meta.ch || null, title: meta.title, correct: st.correct, total: items.length, score10: st.score10 });
-    renderNav(); draw(); main.scrollTop = 0;
+    renderNav(); draw(); root.scrollIntoView({ block: 'start' });
   }
   function showResult() {
     const p = st.correct / items.length * 100;
@@ -626,7 +719,7 @@ function viewSettings() {
 
 /* ---------- Tìm kiếm ---------- */
 function viewSearch(term) {
-  term = decodeURIComponent(term || '').trim(); $('#q').value = term;
+  term = decodeURIComponent(term || '').trim(); document.querySelectorAll('.qinput').forEach(i => i.value = term);
   const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const nt = norm(term); const res = [];
   if (nt.length >= 2) CH.forEach(c => {
@@ -642,7 +735,7 @@ function viewSearch(term) {
 function route() {
   const p = (location.hash || '#/').slice(2).split('/');
   document.body.classList.remove('menu-open');
-  renderNav(); main.scrollTop = 0; window.scrollTo(0, 0);
+  renderNav(); window.scrollTo({ top: 0, behavior: 'instant' });
   if (p[0] === 'ch') viewChapter(p[1], p[2], p[3]);
   else if (p[0] === 'exam') viewExam();
   else if (p[0] === 'history') viewHistory();
@@ -650,7 +743,7 @@ function route() {
   else if (p[0] === 'search') viewSearch(p.slice(1).join('/'));
   else viewHome();
 }
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) location.hash = '#/search/' + encodeURIComponent(e.target.value.trim()); });
+document.querySelectorAll('.qinput').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { location.hash = '#/search/' + encodeURIComponent(e.target.value.trim()); e.target.blur(); } }));
 window.addEventListener('hashchange', route);
 /* Menu trượt trên màn hình nhỏ */
 $('#menuBtn').onclick = () => document.body.classList.toggle('menu-open');

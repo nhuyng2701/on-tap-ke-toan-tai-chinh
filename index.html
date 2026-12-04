@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kế toán tài chính – Ôn tập & Trắc nghiệm</title>
 <meta name="description" content="Ôn tập Kế toán tài chính: lý thuyết theo chương, trắc nghiệm chấm điểm ngay, bài tập tự luận chấm bằng AI.">
-<meta name="theme-color" content="#3f5636">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,26 +16,34 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <button class="menu-btn" id="menuBtn" aria-label="Mở menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="tb-title" href="#/">Kế toán tài chính</a>
-  <a class="tb-ai" href="#/settings" id="tbai" aria-label="Cài đặt AI">⚙</a>
+<header class="site-head">
+  <div class="hd-in">
+    <button class="menu-btn" id="menuBtn" aria-label="Mở menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="logo" href="#/"><span class="mark">K</span><span class="lt"><b>Kế toán tài chính</b><small>Ôn tập IFRS · Chuẩn mực VN</small></span></a>
+    <nav class="topnav" id="topnav"></nav>
+    <div class="hd-right">
+      <label class="hsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="qinput" id="q" type="text" placeholder="Tìm lý thuyết, câu hỏi…" aria-label="Tìm kiếm"></label>
+      <a class="btn ghost small aibtn" href="#/settings" id="aibtn"><span class="dot"></span><span class="lbl">AI chấm bài</span><svg class="gear" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+    </div>
+  </div>
 </header>
 <div class="backdrop" id="backdrop"></div>
-<div class="layout">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="logo"><div class="leaf">K</div><div><h1>Kế toán tài chính</h1><small>IFRS (Kieso) · Chuẩn mực VN</small><small class="credit">by <a href="https://github.com/nhuyng2701" target="_blank" rel="noopener">@nhuyng2701</a></small></div></div>
-    </div>
-    <div class="search">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="text" placeholder="Tìm trong lý thuyết… (Enter)">
-    </div>
-    <nav class="nav" id="nav"></nav>
-    <div class="foot" id="aistatus"></div>
-  </aside>
-  <main class="main" id="main"></main>
-</div>
+<aside class="drawer" id="sidebar">
+  <div class="brand"><a class="logo" href="#/"><span class="mark">K</span><span class="lt"><b>Kế toán tài chính</b><small class="credit">by <span style="color:var(--sage);font-weight:600">@nhuyng2701</span></small></span></a></div>
+  <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="qinput" type="text" placeholder="Tìm lý thuyết, câu hỏi…" aria-label="Tìm kiếm"></label>
+  <nav class="nav" id="nav"></nav>
+  <div class="foot" id="aistatus"></div>
+</aside>
+<main class="main" id="main"></main>
+<footer class="site-foot">
+  <div class="in">
+    <div style="flex:1;min-width:260px"><a class="logo" href="#/"><span class="mark">K</span><span class="lt"><b>Kế toán tài chính</b><small>Ôn tập IFRS · Chuẩn mực VN</small></span></a>
+      <p>Lý thuyết theo chương, tài liệu gốc, trắc nghiệm chấm điểm ngay và bài tập tự luận được AI chấm điểm.</p></div>
+    <nav><b>Ôn tập</b><a href="#/">Trang chủ</a><a href="#/ch/ch1">Bắt đầu từ Chương 1</a><a href="#/exam">Thi tổng hợp</a><a href="#/history">Kết quả học tập</a></nav>
+    <nav><b>Dự án</b><a href="https://github.com/nhuyng2701" target="_blank" rel="noopener">@nhuyng2701</a><a href="https://github.com/nhuyng2701/on-tap-ke-toan-tai-chinh" target="_blank" rel="noopener">Mã nguồn trên GitHub</a><a href="#/settings">Cài đặt AI chấm bài</a></nav>
+  </div>
+  <div class="copy">© 2026 · Thực hiện bởi <a href="https://github.com/nhuyng2701" target="_blank" rel="noopener">@nhuyng2701</a></div>
+</footer>
 <script src="data/ch00.js"></script>
 <script src="data/ch01.js"></script>
 <script src="data/ch02.js"></script>

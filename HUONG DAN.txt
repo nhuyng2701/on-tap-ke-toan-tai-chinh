@@ -1,0 +1,39 @@
+ỨNG DỤNG ÔN TẬP KẾ TOÁN TÀI CHÍNH
+==================================
+
+0. CÀI ĐẶT TRÊN MÁY KHÁC (từ file .zip)
+   - Yêu cầu: Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.
+   - Trước khi giải nén: chuột phải file .zip -> Properties -> tích "Unblock" -> OK (để Windows không chặn file .exe tải từ Internet).
+   - Giải nén vào nơi cố định (ví dụ Documents), rồi chạy "Tao shortcut Desktop.bat" để tạo biểu tượng trên Desktop.
+
+1. CÁCH CHẠY
+   - Nhấp đúp KeToanTaiChinh.exe (hoặc shortcut "Ke toan tai chinh" trên Desktop). Ứng dụng mở trong cửa sổ riêng (dùng Microsoft Edge có sẵn trên Windows; nếu không có Edge thì dùng Chrome).
+   - Nếu Windows SmartScreen chặn file .exe: bấm "More info" -> "Run anyway", hoặc chạy file "Chay ung dung.bat".
+   - Giữ nguyên cấu trúc thư mục: KeToanTaiChinh.exe phải nằm cạnh thư mục "app". Có thể chép cả thư mục KeToanTaiChinh sang máy khác hoặc USB.
+   - Tạo shortcut ra Desktop: chuột phải KeToanTaiChinh.exe -> Send to -> Desktop.
+
+2. NỘI DUNG
+   - 12 chuyên đề/chương (Pháp lý KTTC VN, Ch.1–11), mỗi chương có 4 tab:
+     Lý thuyết (tóm tắt) · Tài liệu gốc (xem trực tiếp các file PDF slide, giáo trình, bài tập) · Trắc nghiệm · Bài tập tự luận.
+   - Trắc nghiệm: chấm điểm thang 10 ngay khi nộp, hiện đáp án đúng/sai và giải thích.
+   - Thi tổng hợp: chọn nhiều chương, số câu, có đồng hồ đếm giờ.
+   - Lịch sử: lưu điểm các lần làm bài.
+   - Ô tìm kiếm bên trái: tìm trong phần lý thuyết (không cần gõ dấu).
+
+3. CHẤM BÀI BẰNG AI (CLAUDE / GEMINI / GROK)
+   - Vào "Cài đặt AI", chọn nhà cung cấp, dán API key, bấm Lưu rồi "Kiểm tra kết nối":
+       Claude (Anthropic): lấy key tại console.anthropic.com -> API Keys
+       Gemini (Google):    lấy key tại aistudio.google.com -> Get API key
+       Grok (xAI):         lấy key tại console.x.ai -> API Keys
+   - Mỗi nhà cung cấp lưu key riêng; ứng dụng dùng nhà cung cấp đang được chọn. Nếu mô hình mặc định báo lỗi 404, chọn "Khác" và nhập mã mô hình mới nhất của nhà cung cấp.
+   - Trong tab Bài tập tự luận: gõ bài làm -> "Chấm bằng AI" để nhận điểm, nhận xét phần đúng/sai và gợi ý.
+   - Sau khi làm trắc nghiệm: bấm "AI phân tích bài làm" để nhận gợi ý ôn tập.
+   - API key chỉ lưu trên máy này (trong hồ sơ trình duyệt riêng của ứng dụng tại %LOCALAPPDATA%\KeToanTaiChinhApp) và chỉ gửi tới máy chủ của nhà cung cấp tương ứng. Việc gọi API sẽ tính phí vào tài khoản của bạn ở nhà cung cấp đó.
+
+4. DỮ LIỆU
+   - Bài làm, điểm và cài đặt được lưu tự động. Xóa thư mục %LOCALAPPDATA%\KeToanTaiChinhApp để xóa toàn bộ dữ liệu.
+   - Khi cập nhật bản mới: đóng ứng dụng, giải nén đè lên thư mục cũ. Dữ liệu và API key vẫn giữ nguyên.
+
+5. MÃ NGUỒN
+   - Giao diện và nội dung: thư mục app (HTML/CSS/JavaScript; nội dung từng chương trong app\data\chXX.js).
+   - Trình khởi chạy: src\Launcher.cs; biên dịch lại bằng src\build.bat.

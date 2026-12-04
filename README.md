@@ -1,0 +1,59 @@
+# Ôn tập Kế toán tài chính
+
+Ứng dụng Windows để ôn tập môn **Kế toán tài chính** (IFRS – giáo trình Kieso, chuẩn mực và chế độ kế toán Việt Nam). Nội dung chia theo chương; có trắc nghiệm chấm điểm ngay và bài tập tự luận chấm bằng AI.
+
+## Tính năng
+
+- **12 chuyên đề/chương**: Pháp lý KTTC Việt Nam, BCTC & chuẩn mực, khuôn mẫu lý thuyết, hệ thống thông tin kế toán, báo cáo thu nhập, BCTHTC & BCLCTT, giá trị thời gian của tiền, doanh thu, tiền & phải thu, hàng tồn kho (2 chương), công bố thông tin.
+- Mỗi chương có 4 tab: **Lý thuyết** (tóm tắt), **Tài liệu gốc** (xem PDF), **Trắc nghiệm**, **Bài tập tự luận**.
+- **217 câu trắc nghiệm**: chấm điểm thang 10 ngay khi nộp, hiện đáp án và giải thích.
+- **58 bài tập tự luận** kèm lời giải tham khảo.
+- **AI chấm bài** bằng API key của **Claude (Anthropic)**, **Gemini (Google)** hoặc **Grok (xAI)**. Có tự thử lại khi máy chủ quá tải và tự chuyển mô hình khi hết hạn mức miễn phí.
+- **Thi tổng hợp** nhiều chương, có đồng hồ đếm giờ; lưu **lịch sử điểm**; tìm kiếm không dấu.
+
+## Tải và cài đặt
+
+1. Vào mục **[Releases](../../releases)** và tải file `KeToanTaiChinh-vX.Y.zip`.
+2. Chuột phải file zip → **Properties** → tích **Unblock** → OK.
+3. Giải nén vào nơi cố định (ví dụ `Documents`), chạy **`Tao shortcut Desktop.bat`**, rồi mở **KeToanTaiChinh.exe**.
+
+**Yêu cầu:** Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.
+
+> **Tài liệu PDF:** bản công khai **không kèm** giáo trình/slide (tài liệu có bản quyền). Hãy chép các file PDF của bạn vào `app/docs/`, đúng tên như liệt kê trong `app/docs/README.txt`. Các phần còn lại vẫn dùng đầy đủ khi không có PDF.
+
+## Chấm bài bằng AI
+
+Vào **Cài đặt AI** → chọn nhà cung cấp → dán API key → **Lưu** → **Kiểm tra kết nối**.
+
+| Nhà cung cấp | Lấy key tại |
+|---|---|
+| Claude (Anthropic) | console.anthropic.com → API Keys |
+| Gemini (Google) | aistudio.google.com/apikey |
+| Grok (xAI) | console.x.ai |
+
+API key chỉ lưu trên máy của bạn (`%LOCALAPPDATA%\KeToanTaiChinhApp`) và chỉ gửi tới máy chủ của nhà cung cấp tương ứng. Chi phí gọi API tính vào tài khoản của bạn.
+
+## Cấu trúc mã nguồn
+
+```
+app/
+  index.html, styles.css, app.js   giao diện, điều hướng, trắc nghiệm, gọi AI
+  data/ch00.js … ch11.js           nội dung từng chương (lý thuyết, trắc nghiệm, bài tập)
+  docs/                            nơi đặt PDF tài liệu gốc
+src/
+  Launcher.cs, build.bat           trình khởi chạy KeToanTaiChinh.exe (mở app trong cửa sổ Edge/Chrome)
+Chay ung dung.bat                  cách mở dự phòng nếu .exe bị chặn
+Tao shortcut Desktop.bat           tạo biểu tượng trên Desktop
+```
+
+Ứng dụng là HTML/CSS/JavaScript thuần, không cần Node hay máy chủ. Muốn biên dịch lại `KeToanTaiChinh.exe` thì chạy `src\build.bat` (dùng `csc.exe` của .NET Framework có sẵn trên Windows).
+
+**Thêm hoặc sửa nội dung:** mỗi chương là một lệnh `CHAPTERS.push({...})` trong `app/data/chXX.js`, gồm `theory` (các mục lý thuyết), `quiz` (`q`, `o`, `a` là chỉ số đáp án đúng, `e` là giải thích) và `exercises` (`q`, `sol`).
+
+## Lưu ý
+
+Phần lý thuyết là **bản tóm tắt** soạn theo giáo trình và chuẩn mực, nên đối chiếu với tài liệu gốc. Một số đề bài tự luận chỉ ghi số liệu tóm tắt; đề đầy đủ nằm trong file PDF bài tập.
+
+## Giấy phép
+
+Mã nguồn và nội dung tóm tắt phát hành theo giấy phép [MIT](LICENSE). Giáo trình, slide và bài tập PDF thuộc bản quyền của tác giả/nhà xuất bản tương ứng và không nằm trong repo này.

@@ -13,14 +13,16 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('ktc_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { localStorage.setItem('ktc_' + k, JSON.stringify(v)); }
 };
-/* Nhà cung cấp AI: Claude (Anthropic), Gemini (Google), Grok (xAI) */
+/* Nhà cung cấp AI: Claude (Anthropic), Gemini (Google), Groq, Grok (xAI) */
 const PROVIDERS = {
   claude: { name: 'Claude (Anthropic)', host: 'api.anthropic.com', keyHint: 'sk-ant-…', keyUrl: 'console.anthropic.com → API Keys', def: 'claude-opus-5-5',
     models: [['claude-opus-5-5', 'Claude Opus 5.5 – chính xác nhất (mặc định)'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 – cân bằng tốc độ/chi phí'], ['claude-haiku-5-5', 'Claude Haiku 5.5 – nhanh, rẻ nhất']] },
   gemini: { name: 'Gemini (Google)', host: 'generativelanguage.googleapis.com', keyHint: 'AIza… hoặc AQ.…', keyUrl: 'aistudio.google.com → Get API key', def: 'gemini-flash-latest',
     models: [['gemini-flash-latest', 'Gemini Flash (bản mới nhất) – nhanh, rẻ (mặc định)'], ['gemini-pro-latest', 'Gemini Pro (bản mới nhất) – chấm kỹ hơn, cần bật thanh toán'], ['gemini-3.8-flash', 'Gemini 3.8 Flash'], ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite – rẻ nhất']] },
   grok: { name: 'Grok (xAI)', host: 'api.x.ai', keyHint: 'xai-…', keyUrl: 'console.x.ai → API Keys', def: 'grok-4.7',
-    models: [['grok-4.7', 'Grok 4.7 (mặc định)']] }
+    models: [['grok-4.7', 'Grok 4.7 (mặc định)']] },
+  groq: { name: 'Groq', host: 'api.groq.com', keyHint: 'gsk_…', keyUrl: 'console.groq.com → API Keys', def: 'openai/gpt-oss-120b',
+    models: [['openai/gpt-oss-120b', 'GPT-OSS 120B – chấm kỹ, trả lời rất nhanh (mặc định)'], ['openai/gpt-oss-20b', 'GPT-OSS 20B – nhanh, rẻ hơn'], ['llama-3.3-70b-versatile', 'Llama 3.3 70B'], ['llama-3.1-8b-instant', 'Llama 3.1 8B – nhanh nhất, chấm sơ bộ']] }
 };
 const settings = () => {
   const raw = store.get('settings', {});
@@ -68,6 +70,7 @@ async function callClaude(system, user, maxTokens = 8000, opts = {}) {
   aiTimeout = opts.timeout || (s.provider === 'gemini' ? ({ low: 120000, medium: 240000, high: 360000 }[s.effort] || 240000) : 180000);
   if (s.provider === 'gemini') return callGemini(s, system, user, maxTokens);
   if (s.provider === 'grok') return callGrok(s, system, user, maxTokens);
+  if (s.provider === 'groq') return callGroq(s, system, user, maxTokens);
   const body = {
     model: s.model, max_tokens: maxTokens, system,
     messages: [{ role: 'user', content: user }],
@@ -100,7 +103,7 @@ async function callClaude(system, user, maxTokens = 8000, opts = {}) {
 let aiStatus = () => {}; // hiển thị tiến trình (đang thử lại…) – trang gọi AI có thể gán hàm này
 let aiTimeout = 180000;
 const sleep = ms => new Promise(res => setTimeout(res, ms));
-const BUSY = [500, 502, 503, 504, 529];
+const BUSY = [498, 500, 502, 503, 504, 529]; // 498: Groq hết dung lượng tạm thời
 // fetch có giới hạn thời gian chờ
 async function fetchT(url, init, ms = aiTimeout) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
@@ -274,8 +277,8 @@ async function callGemini(s, system, user, maxTokens) {
   }
   }
   if (!j) {
-    if (busyFallback) throw new Error('Máy chủ Gemini vẫn quá tải ở tất cả các mô hình sau 2 vòng tự thử lại (' + chain.join(', ') + '). Đây là lỗi tạm thời từ phía Google (thường vào giờ cao điểm), không phải do key hay ứng dụng. Bài làm của bạn vẫn được giữ nguyên – hãy bấm chấm lại sau vài phút, hoặc chuyển sang Claude/Grok trong Cài đặt AI.');
-    if (lastErr && lastErr.zeroQuota) throw new Error('API key Gemini này không có hạn mức miễn phí cho cả mô hình Pro lẫn Flash (Google đặt giới hạn 0). Hãy tạo key mới tại aistudio.google.com/apikey, hoặc bật thanh toán (billing) cho key, hoặc chuyển sang Claude/Grok.');
+    if (busyFallback) throw new Error('Máy chủ Gemini vẫn quá tải ở tất cả các mô hình sau 2 vòng tự thử lại (' + chain.join(', ') + '). Đây là lỗi tạm thời từ phía Google (thường vào giờ cao điểm), không phải do key hay ứng dụng. Bài làm của bạn vẫn được giữ nguyên – hãy bấm chấm lại sau vài phút, hoặc chuyển sang Claude/Groq/Grok trong Cài đặt AI.');
+    if (lastErr && lastErr.zeroQuota) throw new Error('API key Gemini này không có hạn mức miễn phí cho cả mô hình Pro lẫn Flash (Google đặt giới hạn 0). Hãy tạo key mới tại aistudio.google.com/apikey, hoặc bật thanh toán (billing) cho key, hoặc chuyển sang Claude/Groq/Grok.');
     throw lastErr;
   }
   if (j.promptFeedback && j.promptFeedback.blockReason) throw new Error('Gemini từ chối yêu cầu (' + j.promptFeedback.blockReason + '). Hãy thử diễn đạt lại bài làm.');
@@ -315,6 +318,48 @@ async function callGrok(s, system, user, maxTokens) {
   if (!text) throw new Error('Grok không trả về nội dung (finish_reason: ' + (c.finish_reason || '?') + ').');
   return text;
 }
+/* Groq (api.groq.com) – API tương thích OpenAI Chat Completions, cho phép gọi trực tiếp từ trình duyệt.
+   reasoning_effort chỉ áp dụng cho mô hình suy luận (GPT-OSS…); mô hình không nhận thì tự bỏ tham số. */
+const GROQ_NO_EFFORT = new Set();
+async function callGroq(s, system, user, maxTokens) {
+  aiNotice = ''; aiUsedModel = '';
+  const auth = { authorization: 'Bearer ' + s.apiKey };
+  const url = 'https://api.groq.com/openai/v1/chat/completions';
+  // Mô hình đang quá tải / chạm giới hạn lượt → thử mô hình Groq khác (hạn mức của Groq tính riêng theo từng mô hình)
+  const chain = [...new Set([s.model, 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile'])];
+  let j, lastErr;
+  for (let i = 0; i < chain.length && !j; i++) {
+    const model = chain[i];
+    if (i > 0) aiStatus('Đang thử mô hình Groq ' + model + '…');
+    const body = { model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_completion_tokens: Math.min(Math.max(maxTokens, 2048), 8192) };
+    if (/gpt-oss/i.test(model) && !GROQ_NO_EFFORT.has(model)) body.reasoning_effort = s.effort;
+    try {
+      try { j = await postJSON(url, auth, body, 'Groq', model, i === 0 ? 2 : 1); }
+      catch (e) {
+        if (e.status !== 400 || !/reasoning/i.test(e.raw || '') || !body.reasoning_effort) throw e;
+        GROQ_NO_EFFORT.add(model); delete body.reasoning_effort;
+        j = await postJSON(url, auth, body, 'Groq', model, i === 0 ? 2 : 1);
+      }
+      if (model !== s.model) { aiUsedModel = model; aiNotice = 'Mô hình "' + s.model + '" đang quá tải hoặc hết lượt nên lần này ứng dụng dùng tạm "' + model + '". Cài đặt của bạn không thay đổi.'; }
+    } catch (e) {
+      lastErr = e;
+      // 413: yêu cầu vượt số token/phút của gói miễn phí; 429: hết lượt; quá tải → thử mô hình khác
+      if (e.busy || e.status === 429 || e.status === 413 || (e.status === 404 && i > 0)) continue;
+      throw e;
+    }
+  }
+  if (!j) {
+    if (lastErr && lastErr.status === 413) throw new Error('Bài làm quá dài so với giới hạn token/phút của gói Groq miễn phí. Hãy rút gọn bài làm, chờ 1 phút rồi chấm lại, hoặc chọn mô hình khác.');
+    throw lastErr || new Error('Groq không trả lời.');
+  }
+  const c = (j.choices || [])[0] || {};
+  const msg = c.message || {};
+  // Một số mô hình (Qwen, DeepSeek…) đặt phần suy nghĩ trong thẻ <think> → bỏ đi
+  const text = String(typeof msg.content === 'string' ? msg.content : '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  if (!text) throw new Error('Groq không trả về nội dung (finish_reason: ' + (c.finish_reason || '?') + '). Hãy thử lại hoặc chọn mô hình khác.');
+  if (c.finish_reason === 'length') aiNotice = (aiNotice ? aiNotice + ' ' : '') + 'Câu trả lời có thể bị cắt ở cuối do giới hạn độ dài.';
+  return text;
+}
 // Kiểm tra nhanh key + mô hình bằng API liệt kê mô hình (không tốn lượt sinh văn bản)
 async function checkKey(s) {
   if (!s.apiKey) throw new Error('Chưa nhập API key.');
@@ -322,11 +367,17 @@ async function checkKey(s) {
   let url, headers;
   if (s.provider === 'gemini') { url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(s.model); headers = { 'x-goog-api-key': s.apiKey }; }
   else if (s.provider === 'grok') { url = 'https://api.x.ai/v1/models'; headers = { authorization: 'Bearer ' + s.apiKey }; }
+  else if (s.provider === 'groq') { url = 'https://api.groq.com/openai/v1/models'; headers = { authorization: 'Bearer ' + s.apiKey }; }
   else { url = 'https://api.anthropic.com/v1/models/' + encodeURIComponent(s.model); headers = { 'x-api-key': s.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; }
   let r;
   try { r = await fetchT(url, { headers }, 15000); } catch (e) { throw netErr(e, who); }
   const j = await r.json().catch(() => ({}));
-  if (r.ok) return j;
+  if (r.ok) {
+    // Groq: danh sách mô hình → báo sớm nếu mã mô hình đã chọn không còn
+    if (s.provider === 'groq' && Array.isArray(j.data) && j.data.length && !j.data.some(m => m.id === s.model))
+      throw new Error('API key hợp lệ nhưng Groq không có mô hình "' + s.model + '". Chọn mô hình khác, ví dụ: ' + j.data.filter(m => !/whisper|tts|guard|orpheus/i.test(m.id)).slice(0, 5).map(m => m.id).join(', ') + '.');
+    return j;
+  }
   const err = Array.isArray(j) ? j[0] && j[0].error : j.error;
   const m = (err && (err.message || (typeof err === 'string' ? err : ''))) || j.message || '';
   if (r.status === 404) throw new Error('API key hợp lệ nhưng không tìm thấy mô hình "' + s.model + '". Chọn mô hình khác trong danh sách.');
@@ -471,7 +522,7 @@ function viewHome() {
   <div class="grid">${cards}</div>
   <div class="features">
     <div class="feature"><div class="fi">${icon.check}</div><h4>Trắc nghiệm chấm ngay</h4><p>Chấm thang 10 khi nộp bài, có đáp án và giải thích từng câu; thi tổng hợp có đồng hồ đếm ngược.</p></div>
-    <div class="feature"><div class="fi">${icon.ai}</div><h4>AI chấm bài tự luận</h4><p>Dùng API key Claude, Gemini hoặc Grok để AI cho điểm, chỉ ra ý đúng, lỗi sai và gợi ý ôn tập.</p></div>
+    <div class="feature"><div class="fi">${icon.ai}</div><h4>AI chấm bài tự luận</h4><p>Dùng API key Claude, Gemini, Groq hoặc Grok để AI cho điểm, chỉ ra ý đúng, lỗi sai và gợi ý ôn tập.</p></div>
     <div class="feature"><div class="fi">${icon.doc}</div><h4>Tài liệu gốc & của tôi</h4><p>Đọc slide, bài tập ngay trong ứng dụng và lưu thêm bài viết tay, ghi chép của riêng bạn.</p></div>
   </div></div>`;
 }
@@ -751,7 +802,7 @@ function viewHistory() {
 function viewSettings() {
   const s = settings();
   let prov = s.provider;
-  main.innerHTML = `<div class="wrap"><div class="crumb">Cấu hình</div><h2 class="title">Cài đặt AI chấm điểm</h2><p class="subtitle">Chọn nhà cung cấp AI để chấm bài tự luận và phân tích bài trắc nghiệm: Claude (Anthropic), Gemini (Google) hoặc Grok (xAI).</p>
+  main.innerHTML = `<div class="wrap"><div class="crumb">Cấu hình</div><h2 class="title">Cài đặt AI chấm điểm</h2><p class="subtitle">Chọn nhà cung cấp AI để chấm bài tự luận và phân tích bài trắc nghiệm: Claude (Anthropic), Gemini (Google), Groq hoặc Grok (xAI).</p>
   <div class="card">
     <label class="f">Nhà cung cấp AI</label>
     <select id="prov" style="min-width:380px">${Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}" ${prov === k ? 'selected' : ''}>${p.name}${s.keys[k] ? ' – đã có key' : ''}</option>`).join('')}</select>
@@ -770,7 +821,7 @@ function viewSettings() {
     <input type="text" id="mcustom" style="margin-left:8px;${custom ? '' : 'display:none'}" placeholder="vd: ${p.def}" value="${custom ? esc(model) : ''}">
     <label class="f">Mức suy luận khi chấm bài</label>
     <select id="effort"><option value="low" ${s.effort === 'low' ? 'selected' : ''}>Thấp – nhanh nhất</option><option value="medium" ${s.effort === 'medium' ? 'selected' : ''}>Trung bình (khuyến nghị)</option><option value="high" ${s.effort === 'high' ? 'selected' : ''}>Cao – chấm kỹ hơn, chậm hơn</option></select>
-    <p class="hint">Mức suy luận càng cao thì AI trả lời càng chậm. Nút “Kiểm tra kết nối” luôn dùng mức Thấp.</p>`;
+    <p class="hint">Mức suy luận càng cao thì AI trả lời càng chậm. Nút “Kiểm tra kết nối” luôn dùng mức Thấp. Với Groq, mức suy luận chỉ áp dụng cho mô hình GPT-OSS.</p>`;
     $('#show').onclick = () => { const k = $('#key'); k.type = k.type === 'password' ? 'text' : 'password'; $('#show').textContent = k.type === 'password' ? 'Hiện' : 'Ẩn'; };
     $('#model').onchange = () => { $('#mcustom').style.display = $('#model').value === '__c' ? '' : 'none'; };
   };

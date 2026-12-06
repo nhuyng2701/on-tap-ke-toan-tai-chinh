@@ -21,11 +21,12 @@ Thực hiện bởi @nhuyng2701 – https://github.com/nhuyng2701/on-tap-ke-toan
    - Lịch sử: lưu điểm các lần làm bài.
    - Ô tìm kiếm bên trái: tìm trong phần lý thuyết (không cần gõ dấu).
 
-3. CHẤM BÀI BẰNG AI (CLAUDE / GEMINI / GROK)
+3. CHẤM BÀI BẰNG AI (CLAUDE / GEMINI / GROQ / GROK)
    - Vào "Cài đặt AI", chọn nhà cung cấp, dán API key, bấm Lưu rồi "Kiểm tra kết nối":
        Claude (Anthropic): lấy key tại console.anthropic.com -> API Keys
        Gemini (Google):    lấy key tại aistudio.google.com -> Get API key
        Grok (xAI):         lấy key tại console.x.ai -> API Keys
+       Groq:               lấy key tại console.groq.com -> API Keys (có gói miễn phí)
    - Mỗi nhà cung cấp lưu key riêng; ứng dụng dùng nhà cung cấp đang được chọn. Nếu mô hình mặc định báo lỗi 404, chọn "Khác" và nhập mã mô hình mới nhất của nhà cung cấp.
    - Trong tab Bài tập tự luận: gõ bài làm -> "Chấm bằng AI" để nhận điểm, nhận xét phần đúng/sai và gợi ý.
    - Sau khi làm trắc nghiệm: bấm "AI phân tích bài làm" để nhận gợi ý ôn tập.

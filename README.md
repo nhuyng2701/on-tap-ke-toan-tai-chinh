@@ -10,7 +10,7 @@ Thực hiện bởi **[@nhuyng2701](https://github.com/nhuyng2701)**.
 - Mỗi chương có 4 tab: **Lý thuyết** (tóm tắt), **Tài liệu gốc** (xem PDF), **Trắc nghiệm**, **Bài tập tự luận**.
 - **217 câu trắc nghiệm**: chấm điểm thang 10 ngay khi nộp, hiện đáp án và giải thích.
 - **58 bài tập tự luận** kèm lời giải tham khảo.
-- **AI chấm bài** bằng API key của **Claude (Anthropic)**, **Gemini (Google)** hoặc **Grok (xAI)**. Có tự thử lại khi máy chủ quá tải và tự chuyển mô hình khi hết hạn mức miễn phí.
+- **AI chấm bài** bằng API key của **Claude (Anthropic)**, **Gemini (Google)**, **Groq** hoặc **Grok (xAI)**. Có tự thử lại khi máy chủ quá tải và tự chuyển mô hình khi hết hạn mức miễn phí.
 - **Thi tổng hợp** nhiều chương, có đồng hồ đếm giờ; lưu **lịch sử điểm**; tìm kiếm không dấu.
 
 ## Dùng trên iPhone / iPad (bản web)
@@ -40,6 +40,7 @@ Vào **Cài đặt AI** → chọn nhà cung cấp → dán API key → **Lưu**
 | Claude (Anthropic) | console.anthropic.com → API Keys |
 | Gemini (Google) | aistudio.google.com/apikey |
 | Grok (xAI) | console.x.ai |
+| Groq | console.groq.com (có gói miễn phí) |
 
 API key chỉ lưu trên máy của bạn (`%LOCALAPPDATA%\KeToanTaiChinhApp`) và chỉ gửi tới máy chủ của nhà cung cấp tương ứng. Chi phí gọi API tính vào tài khoản của bạn.
 

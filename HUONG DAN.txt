@@ -2,10 +2,12 @@
 ==================================
 Thực hiện bởi @nhuyng2701 – https://github.com/nhuyng2701/on-tap-ke-toan-tai-chinh
 
-0. CÀI ĐẶT TRÊN MÁY KHÁC (từ file .zip)
+0. CÀI ĐẶT TRÊN MÁY KHÁC (trình cài đặt .exe)
    - Yêu cầu: Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.
-   - Trước khi giải nén: chuột phải file .zip -> Properties -> tích "Unblock" -> OK (để Windows không chặn file .exe tải từ Internet).
-   - Giải nén vào nơi cố định (ví dụ Documents), rồi chạy "Tao shortcut Desktop.bat" để tạo biểu tượng trên Desktop.
+   - Tải file KeToanTaiChinh-Setup-vX.Y.Z.exe trong mục Releases trên GitHub rồi chạy.
+   - Nếu Windows SmartScreen cảnh báo: bấm "More info" -> "Run anyway".
+   - Chọn thư mục cài đặt (mặc định không cần quyền quản trị), tick "Tạo shortcut trên Desktop" nếu muốn, rồi bấm "Cài đặt".
+   - Cập nhật: chạy trình cài đặt bản mới (cài đè vào thư mục cũ, giữ nguyên điểm và bài làm). Gỡ cài đặt: Settings -> Apps -> Kế toán tài chính.
 
 1. CÁCH CHẠY
    - Nhấp đúp KeToanTaiChinh.exe (hoặc shortcut "Ke toan tai chinh" trên Desktop). Ứng dụng mở trong cửa sổ riêng (dùng Microsoft Edge có sẵn trên Windows; nếu không có Edge thì dùng Chrome).
@@ -15,7 +17,7 @@ Thực hiện bởi @nhuyng2701 – https://github.com/nhuyng2701/on-tap-ke-toan
 
 2. NỘI DUNG
    - 12 chuyên đề/chương (Pháp lý KTTC VN, Ch.1–11), mỗi chương có 4 tab:
-     Lý thuyết (tóm tắt) · Tài liệu gốc (xem trực tiếp các file PDF slide, giáo trình, bài tập) · Trắc nghiệm · Bài tập tự luận.
+     Lý thuyết (tóm tắt) · Tài liệu gốc (xem trực tiếp các file PDF slide, giáo trình, bài tập) · Trắc nghiệm · Bài tập (trắc nghiệm theo đề).
    - Trắc nghiệm: chấm điểm thang 10 ngay khi nộp, hiện đáp án đúng/sai và giải thích.
    - Thi tổng hợp: chọn nhiều chương, số câu, có đồng hồ đếm giờ.
    - Lịch sử: lưu điểm các lần làm bài.
@@ -28,13 +30,13 @@ Thực hiện bởi @nhuyng2701 – https://github.com/nhuyng2701/on-tap-ke-toan
        Grok (xAI):         lấy key tại console.x.ai -> API Keys
        Groq:               lấy key tại console.groq.com -> API Keys (có gói miễn phí)
    - Mỗi nhà cung cấp lưu key riêng; ứng dụng dùng nhà cung cấp đang được chọn. Nếu mô hình mặc định báo lỗi 404, chọn "Khác" và nhập mã mô hình mới nhất của nhà cung cấp.
-   - Trong tab Bài tập tự luận: gõ bài làm -> "Chấm bằng AI" để nhận điểm, nhận xét phần đúng/sai và gợi ý.
-   - Sau khi làm trắc nghiệm: bấm "AI phân tích bài làm" để nhận gợi ý ôn tập.
+   - Trong tab Bài tập: đọc đề, trả lời các câu trắc nghiệm rồi bấm "Nộp & chấm điểm"; bấm "AI phân tích câu này" để AI giải thích riêng từng câu. Muốn luyện trình bày thì mở mục "Làm tự luận" ở cuối mỗi bài để AI chấm.
+   - Sau khi làm trắc nghiệm: bấm "AI phân tích câu này" dưới từng câu để AI giải thích riêng câu đó.
    - API key chỉ lưu trên máy này (trong hồ sơ trình duyệt riêng của ứng dụng tại %LOCALAPPDATA%\KeToanTaiChinhApp) và chỉ gửi tới máy chủ của nhà cung cấp tương ứng. Việc gọi API sẽ tính phí vào tài khoản của bạn ở nhà cung cấp đó.
 
 4. DỮ LIỆU
    - Bài làm, điểm và cài đặt được lưu tự động. Xóa thư mục %LOCALAPPDATA%\KeToanTaiChinhApp để xóa toàn bộ dữ liệu.
-   - Khi cập nhật bản mới: đóng ứng dụng, giải nén đè lên thư mục cũ. Dữ liệu và API key vẫn giữ nguyên.
+   - Khi cập nhật bản mới: chạy trình cài đặt bản mới (cài đè vào thư mục cũ). Dữ liệu và API key vẫn giữ nguyên.
 
 5. MÃ NGUỒN
    - Giao diện và nội dung: thư mục app (HTML/CSS/JavaScript; nội dung từng chương trong app\data\chXX.js).

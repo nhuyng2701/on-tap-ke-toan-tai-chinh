@@ -1,15 +1,15 @@
 # Ôn tập Kế toán tài chính
 
-Ứng dụng Windows để ôn tập môn **Kế toán tài chính** (IFRS – giáo trình Kieso, chuẩn mực và chế độ kế toán Việt Nam). Nội dung chia theo chương; có trắc nghiệm chấm điểm ngay và bài tập tự luận chấm bằng AI.
+Ứng dụng Windows để ôn tập môn **Kế toán tài chính** (IFRS – giáo trình Kieso, chuẩn mực và chế độ kế toán Việt Nam). Nội dung chia theo chương; có trắc nghiệm chấm điểm ngay và bài tập theo đề dạng trắc nghiệm (có thể làm tự luận để AI chấm).
 
 Thực hiện bởi **[@nhuyng2701](https://github.com/nhuyng2701)**.
 
 ## Tính năng
 
 - **12 chuyên đề/chương**: Pháp lý KTTC Việt Nam, BCTC & chuẩn mực, khuôn mẫu lý thuyết, hệ thống thông tin kế toán, báo cáo thu nhập, BCTHTC & BCLCTT, giá trị thời gian của tiền, doanh thu, tiền & phải thu, hàng tồn kho (2 chương), công bố thông tin.
-- Mỗi chương có 4 tab: **Lý thuyết** (tóm tắt), **Tài liệu gốc** (xem PDF), **Trắc nghiệm**, **Bài tập tự luận**.
+- Mỗi chương có 4 tab: **Lý thuyết** (tóm tắt), **Tài liệu gốc** (xem PDF), **Trắc nghiệm**, **Bài tập**.
 - **217 câu trắc nghiệm**: chấm điểm thang 10 ngay khi nộp, hiện đáp án và giải thích.
-- **58 bài tập tự luận** kèm lời giải tham khảo.
+- **57 bài tập theo đề** (236 câu trắc nghiệm dựa trên số liệu đề bài) kèm lời giải tham khảo; vẫn có thể làm tự luận để AI chấm.
 - **AI chấm bài** bằng API key của **Claude (Anthropic)**, **Gemini (Google)**, **Groq** hoặc **Grok (xAI)**. Có tự thử lại khi máy chủ quá tải và tự chuyển mô hình khi hết hạn mức miễn phí.
 - **Thi tổng hợp** nhiều chương, có đồng hồ đếm giờ; lưu **lịch sử điểm**; tìm kiếm không dấu.
 
@@ -23,9 +23,11 @@ Tài liệu PDF: slide, bài tập và văn bản pháp lý mở được ngay t
 
 ## Tải và cài đặt trên Windows
 
-1. Vào mục **[Releases](../../releases)** và tải file `KeToanTaiChinh-vX.Y.zip`.
-2. Chuột phải file zip → **Properties** → tích **Unblock** → OK.
-3. Giải nén vào nơi cố định (ví dụ `Documents`), chạy **`Tao shortcut Desktop.bat`**, rồi mở **KeToanTaiChinh.exe**.
+1. Vào mục **[Releases](../../releases)** và tải file `KeToanTaiChinh-Setup-vX.Y.Z.exe`.
+2. Chạy file vừa tải. Nếu Windows SmartScreen cảnh báo, bấm **More info → Run anyway** (trình cài đặt chưa có chữ ký số).
+3. Chọn thư mục cài đặt (mặc định `%LOCALAPPDATA%\Programs\KeToanTaiChinh`, không cần quyền quản trị), tick **Tạo shortcut trên Desktop** nếu muốn, rồi bấm **Cài đặt**.
+
+Cập nhật bản mới: tải và chạy trình cài đặt mới, ứng dụng được cài đè vào thư mục cũ, điểm và bài làm được giữ nguyên. Gỡ cài đặt: **Settings → Apps → Kế toán tài chính**.
 
 **Yêu cầu:** Windows 10/11 có Microsoft Edge (có sẵn) hoặc Google Chrome. Không cần cài thêm gì.
 
@@ -50,9 +52,11 @@ API key chỉ lưu trên máy của bạn (`%LOCALAPPDATA%\KeToanTaiChinhApp`) v
 app/
   index.html, styles.css, app.js   giao diện, điều hướng, trắc nghiệm, gọi AI
   data/ch00.js … ch11.js           nội dung từng chương (lý thuyết, trắc nghiệm, bài tập)
+  data/exmcq.js                    câu trắc nghiệm soạn từ từng bài tập
   docs/                            nơi đặt PDF tài liệu gốc
 src/
   Launcher.cs, build.bat           trình khởi chạy KeToanTaiChinh.exe (mở app trong cửa sổ Edge/Chrome)
+  Setup.cs, build-setup.ps1        trình cài đặt KeToanTaiChinh-Setup-vX.Y.Z.exe (nhúng sẵn ứng dụng)
 Chay ung dung.bat                  cách mở dự phòng nếu .exe bị chặn
 Tao shortcut Desktop.bat           tạo biểu tượng trên Desktop
 ```

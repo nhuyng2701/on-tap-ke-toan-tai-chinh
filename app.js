@@ -658,7 +658,7 @@ function renderQuizSetup(c) {
 }
 
 function runQuiz(root, items, meta) {
-  const st = { items, ans: {}, submitted: false };
+  const st = { items, ans: {}, submitted: false, ai: {} }; // ai[k]: nhận xét AI đã có cho câu k
   let timerId = null;
   const qOf = it => chById(it.ch).quiz[it.i];
   function draw() {
@@ -675,7 +675,8 @@ function runQuiz(root, items, meta) {
           if (st.submitted) { if (j === q.a) cls += ' right'; else if (a === j) cls += ' wrong'; }
           return `<label class="${cls}"><input type="radio" name="q${k}" value="${j}" ${a === j ? 'checked' : ''} ${st.submitted ? 'disabled' : ''}><span class="l">${LETTERS[j]}.</span><span>${o}</span></label>`;
         }).join('') +
-        (st.submitted ? `<div class="expl"><b>Đáp án: ${LETTERS[q.a]}.</b> ${q.e || ''}</div>` : '') + '</div>';
+        (st.submitted ? `<div class="expl"><b>Đáp án: ${LETTERS[q.a]}.</b> ${q.e || ''}</div>
+        <div class="row aiq-row"><button class="btn ${ok ? 'ghost' : 'clay'} small aiq1" data-k="${k}">✦ ${st.ai[k] ? 'AI phân tích lại câu này' : 'AI phân tích câu này'}</button></div><div class="aiq1out" data-k="${k}">${st.ai[k] || ''}</div>` : '') + '</div>';
     });
     if (!st.submitted) h += `<div class="row"><span class="spacer"></span><button class="btn" id="submit2">Nộp bài & chấm điểm</button></div>`;
     root.innerHTML = h;
@@ -699,20 +700,31 @@ function runQuiz(root, items, meta) {
     const wrong = items.map((it, k) => ({ it, k })).filter(x => st.ans[x.k] !== qOf(x.it).a);
     root.querySelector('#result').innerHTML = `<div class="card"><div class="score"><div class="ring" style="${ringStyle(p)}"><div><span><b>${st.score10.toFixed(1)}</b><br><small>/ 10 điểm</small></span></div></div>
       <div><h3 style="margin:0">Kết quả: ${st.correct}/${items.length} câu đúng</h3><p>${msg}</p>
-      <div class="row">${wrong.length ? `<button class="btn clay" id="aiq">✦ AI phân tích bài làm & gợi ý ôn tập</button>` : ''}<span class="hint">Đáp án đúng được tô xanh, lựa chọn sai tô đỏ bên dưới.</span></div></div></div><div id="aiqout"></div></div>`;
-    const b = root.querySelector('#aiq');
-    if (b) b.onclick = async () => {
-      b.disabled = true; b.innerHTML = '<span class="spin"></span> AI đang phân tích…';
-      aiStatus = t => { b.innerHTML = '<span class="spin"></span> ' + esc(t); };
-      const lst = wrong.slice(0, 30).map(x => { const q = qOf(x.it); return `- [${chLabel(chById(x.it.ch))}] ${htmlToText(q.q)}\n  Sinh viên chọn: ${st.ans[x.k] == null ? '(bỏ trống)' : htmlToText(q.o[st.ans[x.k]])}\n  Đáp án đúng: ${htmlToText(q.o[q.a])}`; }).join('\n');
-      try {
-        const t = await callClaude('Bạn là giảng viên Kế toán tài chính (IFRS – Kieso, chuẩn mực kế toán Việt Nam). Trả lời bằng tiếng Việt, súc tích, dùng gạch đầu dòng.',
-          `Sinh viên vừa làm bài trắc nghiệm "${meta.title}" được ${st.correct}/${items.length} câu (điểm ${st.score10}/10). Các câu làm sai:\n${lst}\n\nHãy: (1) giải thích ngắn gọn vì sao đáp án đúng là đúng và lựa chọn của sinh viên sai ở đâu cho từng câu; (2) chỉ ra các mảng kiến thức còn yếu; (3) đề xuất kế hoạch ôn tập cụ thể.`, 6000);
-        root.querySelector('#aiqout').innerHTML = `<div class="ai"><h4>✦ Nhận xét của AI</h4>${md(t)}${aiNotice ? `<div class="hint">ⓘ ${esc(aiNotice)}</div>` : ''}</div>`;
-        addHistory({ kind: 'ai', ch: meta.ch || null, title: 'AI phân tích: ' + meta.title, score10: st.score10, correct: st.correct, total: items.length });
-      } catch (e) { root.querySelector('#aiqout').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-      b.disabled = false; b.innerHTML = '✦ Phân tích lại bằng AI';
-    };
+      <div class="row">${wrong.length ? `<button class="btn clay" id="gowrong">↓ Đến câu sai đầu tiên</button>` : ''}<span class="hint">Đáp án đúng được tô xanh, lựa chọn sai tô đỏ. Bấm “✦ AI phân tích câu này” dưới câu nào để AI giải thích riêng câu đó.</span></div></div></div></div>`;
+    const g = root.querySelector('#gowrong');
+    if (g) g.onclick = () => root.querySelectorAll('.q')[wrong[0].k].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    root.querySelectorAll('.aiq1').forEach(b => b.onclick = () => analyzeOne(b, +b.dataset.k));
+  }
+  // AI phân tích riêng từng câu – chỉ gửi đúng câu đó, trả lời nhanh và tập trung hơn
+  async function analyzeOne(b, k) {
+    const it = items[k], q = qOf(it), a = st.ans[k], ok = a === q.a;
+    const out = root.querySelector(`.aiq1out[data-k="${k}"]`);
+    root.querySelectorAll('.aiq1').forEach(x => x.disabled = true); // mỗi lần một câu, tránh chạm giới hạn lượt gọi
+    b.innerHTML = '<span class="spin"></span> AI đang phân tích…';
+    aiStatus = t => { b.innerHTML = '<span class="spin"></span> ' + esc(t); };
+    const opts = q.o.map((o, j) => `${LETTERS[j]}. ${htmlToText(o)}`).join('\n');
+    const pick = a == null ? '(bỏ trống)' : `${LETTERS[a]}. ${htmlToText(q.o[a])}`;
+    const task = ok
+      ? 'Sinh viên đã chọn ĐÚNG. Hãy: (1) giải thích ngắn gọn vì sao đáp án này đúng (nêu chuẩn mực/nguyên tắc liên quan, có số liệu thì trình bày cách tính); (2) vì sao từng phương án còn lại sai; (3) một mẹo ghi nhớ hoặc lưu ý dễ nhầm.'
+      : `Sinh viên ${a == null ? 'BỎ TRỐNG' : 'chọn SAI'}. Hãy: (1) giải thích vì sao đáp án đúng là đúng (nêu chuẩn mực/nguyên tắc liên quan, có số liệu thì trình bày cách tính từng bước); ${a == null ? '(2) kiến thức cần ôn lại' : '(2) chỉ ra lựa chọn của sinh viên sai ở đâu và vì sao dễ nhầm; (3) kiến thức cần ôn lại'} và một mẹo ghi nhớ.`;
+    try {
+      const t = await callClaude('Bạn là giảng viên Kế toán tài chính (IFRS – Kieso, chuẩn mực kế toán Việt Nam). Trả lời bằng tiếng Việt, súc tích, dùng gạch đầu dòng, chỉ bàn về câu hỏi được hỏi.',
+        `Câu trắc nghiệm [${chLabel(chById(it.ch))}]:\n${htmlToText(q.q)}\n\nCác phương án:\n${opts}\n\nĐáp án đúng: ${LETTERS[q.a]}. ${htmlToText(q.o[q.a])}\nSinh viên chọn: ${pick}\n${q.e ? 'Giải thích sẵn có: ' + htmlToText(q.e) + '\n' : ''}\n${task}`, 3000);
+      st.ai[k] = `<div class="ai"><h4>✦ AI phân tích câu ${k + 1}</h4>${md(t)}${aiNotice ? `<div class="hint">ⓘ ${esc(aiNotice)}</div>` : ''}</div>`;
+      out.innerHTML = st.ai[k];
+    } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    root.querySelectorAll('.aiq1').forEach(x => x.disabled = false);
+    b.innerHTML = st.ai[k] ? '✦ AI phân tích lại câu này' : '✦ AI phân tích câu này';
   }
   draw();
   if (meta.minutes) {
@@ -809,7 +821,7 @@ function viewSettings() {
     <div id="pbox"></div>
     <div class="row" style="margin-top:18px"><button class="btn" id="save">Lưu cài đặt</button><button class="btn ghost" id="test">Kiểm tra kết nối</button><span id="msg" class="hint"></span></div>
   </div>
-  <div class="card"><h3>Cách AI chấm bài</h3><ul><li><b>Trắc nghiệm:</b> chấm tự động ngay trên máy (không cần AI); AI chỉ dùng khi bạn bấm “AI phân tích bài làm”.</li><li><b>Tự luận:</b> AI đối chiếu bài làm với đề và lời giải tham khảo, cho điểm thang 10 kèm ý đúng, lỗi sai và gợi ý ôn tập.</li><li>Mỗi nhà cung cấp lưu key riêng; ứng dụng dùng nhà cung cấp đang được chọn. Cần Internet khi dùng AI; chi phí tính theo bảng giá của nhà cung cấp đó.</li></ul></div></div>`;
+  <div class="card"><h3>Cách AI chấm bài</h3><ul><li><b>Trắc nghiệm:</b> chấm tự động ngay trên máy (không cần AI); AI chỉ dùng khi bạn bấm “AI phân tích câu này” dưới từng câu.</li><li><b>Tự luận:</b> AI đối chiếu bài làm với đề và lời giải tham khảo, cho điểm thang 10 kèm ý đúng, lỗi sai và gợi ý ôn tập.</li><li>Mỗi nhà cung cấp lưu key riêng; ứng dụng dùng nhà cung cấp đang được chọn. Cần Internet khi dùng AI; chi phí tính theo bảng giá của nhà cung cấp đó.</li></ul></div></div>`;
   const renderProv = () => {
     const p = PROVIDERS[prov], model = s.models[prov] || p.def, custom = !p.models.some(m => m[0] === model);
     $('#pbox').innerHTML = `

@@ -1,6 +1,6 @@
 /* Service worker: lưu sẵn ứng dụng để mở được khi không có mạng.
    Khi sửa nội dung, tăng VERSION để máy người dùng tải bản mới. */
-const VERSION = 'ktc-v1.5.4';
+const VERSION = 'ktc-v1.5.5';
 const DOCS_CACHE = 'ktc-docs'; // PDF đã mở được giữ lại qua các phiên bản để đọc khi không có mạng
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',

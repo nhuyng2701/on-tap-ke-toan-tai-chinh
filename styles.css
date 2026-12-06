@@ -270,6 +270,8 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;color:var(--moss)}
 .ai h4{margin:0 0 6px;color:var(--sky)!important}
 .ai .sc{font-size:26px;color:var(--moss);font-weight:800}
 .ai ul{margin:4px 0 8px}
+.aiq-row{margin-top:8px}
+.aiq1out .ai{margin-top:10px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
 .btn.ghost .spin{border-color:rgba(27,110,120,.3);border-top-color:var(--sage-dark)}
 @keyframes sp{to{transform:rotate(360deg)}}

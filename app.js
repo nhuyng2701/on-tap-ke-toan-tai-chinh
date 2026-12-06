@@ -496,7 +496,7 @@ function viewHome() {
     return `<a class="chcard" href="#/ch/${c.id}"><div class="thumb">${ART.card(c.id)}<span class="tag">${esc(chLabel(c))}</span>
       <div class="ov"><span>${icon.book} ${(c.theory || []).length} mục lý thuyết</span><span>${icon.quiz} ${(c.quiz || []).length} câu hỏi</span></div></div>
       <div class="body"><h4>${esc(c.title)}</h4><p>${esc(c.desc || '')}</p>
-      <div class="info">${icon.cap} ${(c.exercises || []).length} bài tự luận · ${(c.docs || []).length} tài liệu gốc</div>
+      <div class="info">${icon.cap} ${(c.exercises || []).length} bài tập · ${(c.docs || []).length} tài liệu gốc</div>
       <div class="rate">${stars(b)}<b>${level(b)}</b></div>
       <span class="btn ghost">Vào học</span></div></a>`;
   }).join('');
@@ -514,7 +514,7 @@ function viewHome() {
   <div class="wrap" style="padding-top:26px;padding-bottom:0"><div class="stats">
     <div class="stat"><span class="si">${icon.layers}</span><div><b>${CH.length}</b><span>chương / chuyên đề</span></div></div>
     <div class="stat"><span class="si">${icon.check}</span><div><b>${totalQ}</b><span>câu trắc nghiệm</span></div></div>
-    <div class="stat"><span class="si">${icon.pen}</span><div><b>${totalE}</b><span>bài tập tự luận</span></div></div>
+    <div class="stat"><span class="si">${icon.pen}</span><div><b>${totalE}</b><span>bài tập trắc nghiệm theo đề</span></div></div>
     <div class="stat"><span class="si">${icon.star}</span><div><b>${quizzes.length ? avg.toFixed(1) : '–'}</b><span>điểm TB · đã làm ${done}/${CH.length} chương</span></div></div>
   </div></div>
   <div class="wrap" style="padding-top:8px">
@@ -532,11 +532,11 @@ const quizState = {};
 function viewChapter(id, tab, arg) {
   const c = chById(id); if (!c) return viewHome();
   tab = tab || 'theory';
-  const tabs = [['theory', 'Lý thuyết', (c.theory || []).length], ['docs', 'Tài liệu gốc', (c.docs || []).length], ['quiz', 'Trắc nghiệm', (c.quiz || []).length], ['ex', 'Bài tập tự luận', (c.exercises || []).length]];
+  const tabs = [['theory', 'Lý thuyết', (c.theory || []).length], ['docs', 'Tài liệu gốc', (c.docs || []).length], ['quiz', 'Trắc nghiệm', (c.quiz || []).length], ['ex', 'Bài tập', (c.exercises || []).length]];
   store.set('lastCh', c.id);
   const k = CH.indexOf(c), prev = CH[k - 1], next = CH[k + 1], b = bestScore(c.id);
   const head = `<div class="chhead"><div class="txt"><div class="crumb">${chLabel(c)}</div><h2 class="title">${esc(c.title)}</h2><p class="subtitle">${esc(c.desc || '')}</p>
-      <div class="chmeta"><span>${(c.theory || []).length} mục lý thuyết</span><span>${(c.quiz || []).length} câu trắc nghiệm</span><span>${(c.exercises || []).length} bài tự luận</span>${b != null ? `<span>Cao nhất ${b.toFixed(1)}/10</span>` : ''}</div>
+      <div class="chmeta"><span>${(c.theory || []).length} mục lý thuyết</span><span>${(c.quiz || []).length} câu trắc nghiệm</span><span>${(c.exercises || []).length} bài tập (trắc nghiệm)</span>${b != null ? `<span>Cao nhất ${b.toFixed(1)}/10</span>` : ''}</div>
       <div class="chnav">${prev ? `<a href="#/ch/${prev.id}">← ${esc(chLabel(prev))}</a>` : ''}${next ? `<a href="#/ch/${next.id}">${esc(chLabel(next))} →</a>` : ''}</div></div>
       <div class="art">${ART.card(c.id)}</div></div>
     <div class="tabs">${tabs.map(t => `<a href="#/ch/${c.id}/${t[0]}" class="${tab === t[0] ? 'active' : ''}">${t[1]}<span class="cnt">${t[2]}</span></a>`).join('')}</div>`;
@@ -734,18 +734,93 @@ function runQuiz(root, items, meta) {
   }
 }
 
-/* ---------- Bài tập tự luận + chấm AI ---------- */
+/* ---------- Bài tập: trắc nghiệm theo đề (EXMCQ) + tự luận chấm AI (tùy chọn) ---------- */
+const exMcq = id => (typeof EXMCQ !== 'undefined' && EXMCQ[id]) || null;
+const exOrder = {}; // thứ tự phương án đã xáo cho từng câu, giữ nguyên khi vẽ lại
+function exOptOrder(id, i, n) {
+  const k = id + '_' + i;
+  if (!exOrder[k]) exOrder[k] = n <= 2 ? [...Array(n).keys()] : shuffle([...Array(n).keys()]); // câu Đúng/Sai giữ nguyên thứ tự
+  return exOrder[k];
+}
+function exMcqHTML(e) {
+  const qs = exMcq(e.id);
+  return `<div class="exq" data-exq="${e.id}"><h4 class="exq-h">Câu hỏi trắc nghiệm (${qs.length} câu) <span class="hint">dựa trên số liệu của đề bài ở trên</span></h4>` +
+    qs.map(([q, o], i) => `<div class="q" data-qi="${i}"><div class="qn">Câu ${i + 1}<span class="qres"></span></div><div class="qt">${esc(q)}</div>` +
+      exOptOrder(e.id, i, o.length).map((j, p) => `<label class="opt"><input type="radio" name="${e.id}_${i}" value="${j}"><span class="l">${LETTERS[p]}.</span><span>${esc(o[j])}</span></label>`).join('') +
+      `<div class="exq-after"></div></div>`).join('') +
+    `<div class="row exq-bar"><button class="btn" data-exsubmit="${e.id}">Nộp & chấm điểm</button><button class="btn ghost" data-exreset="${e.id}" style="display:none">Làm lại</button><button class="btn ghost" data-sol="${e.id}">Lời giải tham khảo</button><span class="spacer"></span><span class="exq-score" data-exscore="${e.id}"></span></div></div>`;
+}
+function essayHTML(e, ans, ai, open) {
+  const inner = `<label class="f">Bài làm của bạn</label><textarea data-ex="${e.id}" placeholder="Nhập lời giải…">${esc(ans[e.id] || '')}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" data-grade="${e.id}">✦ Chấm bằng AI</button>${open ? `<button class="btn ghost" data-sol="${e.id}">Lời giải tham khảo</button>` : ''}<span class="spacer"></span><span class="hint" data-saved="${e.id}"></span></div>
+    <div data-aibox="${e.id}">${ai[e.id] ? aiResultHTML(ai[e.id]) : ''}</div>`;
+  return open ? inner : `<details class="essay"${ans[e.id] || ai[e.id] ? ' open' : ''}><summary>✎ Muốn tự trình bày lời giải? Làm tự luận và nhờ AI chấm</summary>${inner}</details>`;
+}
 function exercisesHTML(c) {
   const ex = c.exercises || [];
-  if (!ex.length) return '<div class="empty">Chương này chưa có bài tập tự luận.</div>';
+  if (!ex.length) return '<div class="empty">Chương này chưa có bài tập.</div>';
   const ans = store.get('answers', {}), ai = store.get('aires', {});
-  return `<div class="note">Làm bài vào ô trả lời (có thể trình bày bút toán dạng <i>Nợ TK… / Có TK…</i> hoặc tiếng Anh). Bấm <b>Chấm bằng AI</b> để nhận điểm (thang 10) và nhận xét chi tiết; bấm <b>Lời giải tham khảo</b> để đối chiếu. Bài làm được lưu tự động.</div>` +
+  return `<div class="note">Đọc đề bài và số liệu, sau đó trả lời các <b>câu hỏi trắc nghiệm</b> bên dưới rồi bấm <b>Nộp & chấm điểm</b> để xem đáp án và giải thích. Bấm <b>Lời giải tham khảo</b> để xem lời giải đầy đủ. Muốn luyện trình bày thì mở mục <b>Làm tự luận</b> ở cuối mỗi bài để AI chấm.</div>` +
     ex.map(e => `<div class="card ex" id="ex-${e.id}"><div class="exh"><span class="pill c">${esc(e.tag || '')}</span><h3>${esc(e.title)}</h3></div>
     <div>${e.q}</div>
-    <label class="f">Bài làm của bạn</label><textarea data-ex="${e.id}" placeholder="Nhập lời giải…">${esc(ans[e.id] || '')}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn" data-grade="${e.id}">✦ Chấm bằng AI</button><button class="btn ghost" data-sol="${e.id}">Lời giải tham khảo</button><span class="spacer"></span><span class="hint" data-saved="${e.id}"></span></div>
+    ${exMcq(e.id) ? exMcqHTML(e) : ''}
     <div class="sol" data-solbox="${e.id}" style="display:none"><h4>Lời giải tham khảo</h4>${e.sol}</div>
-    <div data-aibox="${e.id}">${ai[e.id] ? aiResultHTML(ai[e.id]) : ''}</div></div>`).join('');
+    ${essayHTML(e, ans, ai, !exMcq(e.id))}</div>`).join('');
+}
+function bindExMcq(c, only) {
+  const best = () => store.get('exbest', {});
+  (only ? [only] : main.querySelectorAll('[data-exq]')).forEach(box => {
+    const id = box.dataset.exq, e = c.exercises.find(x => x.id === id), qs = exMcq(id);
+    const sc = box.querySelector(`[data-exscore="${id}"]`), sub = box.querySelector(`[data-exsubmit="${id}"]`), rst = box.querySelector(`[data-exreset="${id}"]`);
+    const b0 = best()[id]; if (b0) sc.innerHTML = `<span class="hint">Cao nhất: ${b0.c}/${b0.n}</span>`;
+    box.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { r.closest('.q').querySelectorAll('.opt').forEach(o => o.classList.toggle('sel', o.contains(r))); });
+    sub.onclick = () => {
+      const pick = qs.map((_, i) => { const r = box.querySelector(`input[name="${id}_${i}"]:checked`); return r ? +r.value : null; });
+      const miss = pick.filter(x => x == null).length;
+      if (miss && !confirm(`Còn ${miss} câu chưa trả lời. Vẫn nộp bài?`)) return;
+      let ok = 0;
+      box.querySelectorAll('.q').forEach((qe, i) => {
+        const [q, o, a, ex] = qs[i], right = pick[i] === a; if (right) ok++;
+        qe.classList.add('done');
+        qe.querySelector('.qres').innerHTML = right ? '<span class="badge ok">Đúng</span>' : `<span class="badge no">${pick[i] == null ? 'Bỏ trống' : 'Sai'}</span>`;
+        qe.querySelectorAll('.opt').forEach(l => { const inp = l.querySelector('input'), v = +inp.value; inp.disabled = true; l.classList.remove('sel'); if (v === a) l.classList.add('right'); else if (v === pick[i]) l.classList.add('wrong'); });
+        const letter = LETTERS[exOptOrder(id, i, o.length).indexOf(a)];
+        qe.querySelector('.exq-after').innerHTML = `<div class="expl"><b>Đáp án: ${letter}.</b> ${esc(ex || '')}</div>
+          <div class="row aiq-row"><button class="btn ${right ? 'ghost' : 'clay'} small" data-exai="${i}">✦ AI phân tích câu này</button></div><div class="aiq1out"></div>`;
+        qe.querySelector('[data-exai]').onclick = ev => exAiOne(ev.currentTarget, box, e, i, pick[i]);
+      });
+      const s10 = Math.round(ok / qs.length * 100) / 10;
+      sc.innerHTML = `<b>${ok}/${qs.length} câu đúng · ${s10.toFixed(1)}/10</b>`;
+      const all = best(); if (!all[id] || ok > all[id].c) { all[id] = { c: ok, n: qs.length }; store.set('exbest', all); }
+      addHistory({ kind: 'exq', ch: c.id, title: `${e.tag} – ${e.title}`, correct: ok, total: qs.length, score10: s10 });
+      renderNav();
+      sub.style.display = 'none'; rst.style.display = '';
+    };
+    rst.onclick = () => {
+      qs.forEach((_, i) => delete exOrder[id + '_' + i]);
+      const tmp = document.createElement('div'); tmp.innerHTML = exMcqHTML(e); const nb = tmp.firstElementChild; box.replaceWith(nb);
+      bindExMcq(c, nb); bindSolBtn(nb.querySelector(`[data-sol="${id}"]`));
+      nb.scrollIntoView({ block: 'start' });
+    };
+  });
+}
+// AI giải thích riêng một câu trắc nghiệm của bài tập (kèm số liệu đề bài)
+async function exAiOne(b, box, e, i, pick) {
+  const [q, o, a, ex] = exMcq(e.id)[i], out = b.closest('.q').querySelector('.aiq1out');
+  box.querySelectorAll('[data-exai]').forEach(x => x.disabled = true);
+  b.innerHTML = '<span class="spin"></span> AI đang phân tích…';
+  aiStatus = t => { b.innerHTML = '<span class="spin"></span> ' + esc(t); };
+  const opts = o.map((x, j) => `- ${x}${j === a ? ' (đáp án đúng)' : ''}`).join('\n');
+  try {
+    const t = await callClaude('Bạn là giảng viên Kế toán tài chính (IFRS – Kieso, chuẩn mực kế toán Việt Nam). Trả lời bằng tiếng Việt, súc tích, dùng gạch đầu dòng, chỉ bàn về câu hỏi được hỏi.',
+      `ĐỀ BÀI (${e.tag} – ${e.title}):\n${htmlToText(e.q)}\n\nLỜI GIẢI THAM KHẢO:\n${htmlToText(e.sol)}\n\nCÂU TRẮC NGHIỆM: ${q}\nCác phương án:\n${opts}\nSinh viên chọn: ${pick == null ? '(bỏ trống)' : o[pick]}\nGiải thích sẵn có: ${ex || ''}\n\nHãy giải thích từng bước vì sao đáp án đúng là đúng (có số liệu thì trình bày cách tính)${pick != null && pick !== a ? ', lựa chọn của sinh viên sai ở đâu' : ''}, và nêu một lưu ý dễ nhầm.`, 3000);
+    out.innerHTML = `<div class="ai"><h4>✦ AI phân tích câu ${i + 1}</h4>${md(t)}${aiNotice ? `<div class="hint">ⓘ ${esc(aiNotice)}</div>` : ''}</div>`;
+    b.innerHTML = '✦ AI phân tích lại câu này';
+  } catch (err) { out.innerHTML = `<div class="err">${esc(err.message)}</div>`; b.innerHTML = '✦ AI phân tích câu này'; }
+  box.querySelectorAll('[data-exai]').forEach(x => x.disabled = false);
+}
+function bindSolBtn(b) {
+  b.onclick = () => { const box = main.querySelector(`[data-solbox="${b.dataset.sol}"]`); const show = box.style.display === 'none'; box.style.display = show ? 'block' : 'none'; b.textContent = show ? 'Ẩn lời giải' : 'Lời giải tham khảo'; };
 }
 function aiResultHTML(r) {
   if (r.raw) return `<div class="ai"><h4>✦ AI chấm điểm</h4>${md(r.raw)}<div class="hint">${fmtDate(r.t)}</div></div>`;
@@ -759,7 +834,8 @@ function bindExercises(c) {
   main.querySelectorAll('textarea[data-ex]').forEach(t => t.oninput = () => {
     clearTimeout(tmr); tmr = setTimeout(() => { const a = store.get('answers', {}); a[t.dataset.ex] = t.value; store.set('answers', a); const s = main.querySelector(`[data-saved="${t.dataset.ex}"]`); if (s) s.textContent = 'Đã lưu ' + new Date().toLocaleTimeString('vi-VN'); }, 400);
   });
-  main.querySelectorAll('[data-sol]').forEach(b => b.onclick = () => { const box = main.querySelector(`[data-solbox="${b.dataset.sol}"]`); const show = box.style.display === 'none'; box.style.display = show ? 'block' : 'none'; b.textContent = show ? 'Ẩn lời giải' : 'Lời giải tham khảo'; });
+  main.querySelectorAll('[data-sol]').forEach(bindSolBtn);
+  bindExMcq(c);
   main.querySelectorAll('[data-grade]').forEach(b => b.onclick = async () => {
     const id = b.dataset.grade, e = c.exercises.find(x => x.id === id);
     const answer = main.querySelector(`textarea[data-ex="${id}"]`).value.trim();
@@ -800,7 +876,7 @@ function viewExam() {
 /* ---------- Lịch sử ---------- */
 function viewHistory() {
   const h = history();
-  const kind = { quiz: 'Trắc nghiệm', exam: 'Thi tổng hợp', essay: 'Tự luận (AI)', ai: 'AI phân tích' };
+  const kind = { quiz: 'Trắc nghiệm', exam: 'Thi tổng hợp', essay: 'Tự luận (AI)', exq: 'Bài tập (trắc nghiệm)', ai: 'AI phân tích' };
   const rows = h.map(x => `<tr><td>${fmtDate(x.t)}</td><td>${kind[x.kind] || x.kind}</td><td>${esc(x.title || '')}</td><td>${x.total ? x.correct + '/' + x.total : ''}</td><td><b>${x.score10 != null ? (+x.score10).toFixed(1) : ''}</b></td></tr>`).join('');
   const per = CH.map(c => { const s = h.filter(x => x.ch === c.id && (x.kind === 'quiz' || x.kind === 'essay')); const a = s.length ? s.reduce((p, q) => p + q.score10, 0) / s.length : null; return `<tr><td>${esc(chLabel(c))}</td><td>${esc(c.short || c.title)}</td><td>${s.length}</td><td>${a != null ? a.toFixed(1) : '–'}</td><td>${bestScore(c.id) != null ? bestScore(c.id).toFixed(1) : '–'}</td></tr>`; }).join('');
   main.innerHTML = `<div class="wrap"><div class="crumb">Luyện thi</div><h2 class="title">Lịch sử & điểm số</h2><p class="subtitle">Toàn bộ kết quả được lưu trên máy này.</p>

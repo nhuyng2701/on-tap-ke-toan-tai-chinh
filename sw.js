@@ -1,12 +1,12 @@
 /* Service worker: lưu sẵn ứng dụng để mở được khi không có mạng.
    Khi sửa nội dung, tăng VERSION để máy người dùng tải bản mới. */
-const VERSION = 'ktc-v1.5.5';
+const VERSION = 'ktc-v1.6.0';
 const DOCS_CACHE = 'ktc-docs'; // PDF đã mở được giữ lại qua các phiên bản để đọc khi không có mạng
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'data/ch00.js', 'data/ch01.js', 'data/ch02.js', 'data/ch03.js', 'data/ch04.js', 'data/ch05.js',
-  'data/ch06.js', 'data/ch07.js', 'data/ch08.js', 'data/ch09.js', 'data/ch10.js', 'data/ch11.js', 'data/extra.js', 'data/extra2.js', 'data/exfull.js'
+  'data/ch06.js', 'data/ch07.js', 'data/ch08.js', 'data/ch09.js', 'data/ch10.js', 'data/ch11.js', 'data/extra.js', 'data/extra2.js', 'data/exfull.js', 'data/exmcq.js'
 ];
 
 self.addEventListener('install', e => {

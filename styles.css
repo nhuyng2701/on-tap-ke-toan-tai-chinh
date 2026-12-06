@@ -404,3 +404,12 @@ select,input[type=text],input[type=password]{max-width:100%}
 :root[data-theme=dark] .hero2 .hl{fill:#9fd3d6}
 :root[data-theme=dark] .hero2 .dots circle{fill:#2e6f78}
 :root[data-theme=dark] .hero2 .art svg{filter:brightness(.92)}
+/* Bài tập: trắc nghiệm theo đề */
+.exq{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line,rgba(0,0,0,.15))}
+.exq-h{margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.exq .q{margin-bottom:12px}
+.exq-bar{margin-top:6px}
+.exq-score b{color:var(--moss)}
+details.essay{margin-top:14px;border-top:1px dashed var(--line,rgba(0,0,0,.15));padding-top:10px}
+details.essay summary{cursor:pointer;font-weight:600;color:var(--sage-dark);padding:4px 0}
+details.essay[open] summary{margin-bottom:8px}
